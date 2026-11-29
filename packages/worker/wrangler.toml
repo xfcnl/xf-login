@@ -1,0 +1,38 @@
+name = "xf-login-worker"
+main = "src/index.ts"
+compatibility_date = "2024-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "production"
+JWT_ISSUER = "xf-login"
+JWT_AUDIENCE = "xf-login"
+FRONTEND_URL = "https://auth.xfchannel.top"
+GITHUB_REPO_OWNER = "xfcnl"
+GITHUB_REPO_NAME = "xfcnl.github.io"
+
+# 敏感信息通过 wrangler secret put 设置：
+# JWT_SECRET, GITHUB_TOKEN, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, GITHUB_DISCUSSION_CATEGORY_ID
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xf-login"
+database_id = "606e034b-30ba-49ee-a919-334cef0f3e31"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "63bcf3021649405f8c61773d490641f2"
+preview_id = "63bcf3021649405f8c61773d490641f2"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "xf-login-assets"
+preview_bucket_name = "xf-login-assets-preview"
+
+[triggers]
+crons = ["0 3 * * *"]
+
+[observability]
+enabled = true
