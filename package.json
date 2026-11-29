@@ -1,0 +1,25 @@
+{
+  "name": "xf-login",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Blog account system with Cloudflare Workers + Pages",
+  "scripts": {
+    "dev:worker": "cd packages/worker && npm run dev",
+    "dev:web": "cd packages/web && npm run dev",
+    "build:worker": "cd packages/worker && npm run build",
+    "build:web": "cd packages/web && npm run build",
+    "deploy:worker": "cd packages/worker && npm run deploy",
+    "deploy:web": "cd packages/web && npm run deploy",
+    "db:migrate": "cd packages/worker && npm run db:migrate",
+    "db:seed": "cd packages/worker && npm run db:seed",
+    "typecheck": "cd packages/worker && npm run typecheck && cd ../web && npm run typecheck",
+    "lint": "cd packages/worker && npm run lint && cd ../web && npm run lint",
+    "install:all": "cd packages/worker && npm install && cd ../web && npm install"
+  },
+  "devDependencies": {
+    "wrangler": "^3.60.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

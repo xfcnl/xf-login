@@ -1,0 +1,100 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '@/lib/api';
+import type { Article } from '@/types';
+import { Plus, Search, Trash2, Edit2, Eye, Loader2 } from 'lucide-react';
+
+export function ArticlesPage() {
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const load = async () => {
+    setLoading(true);
+    const params = new URLSearchParams({ page: String(page), pageSize: '20', sortBy: 'created_at', sortOrder: 'desc' });
+    if (search) params.append('search', search);
+    if (status) params.append('status', status);
+    try {
+      const res = await api.get(`/articles?${params.toString()}`);
+      if (res.success) { setArticles((res.data as Article[]) || []); setTotalPages(res.meta?.pagination?.totalPages || 1); }
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, [page, status]);
+
+  const onSearch = () => { setPage(1); load(); };
+  const onDelete = async (id: string, title: string) => {
+    if (!confirm(`确定删除文章《${title}》吗？这将同时删除 GitHub 仓库中的文件。`)) return;
+    try { await api.delete(`/articles/${id}`); load(); } catch (err) { alert(err instanceof Error ? err.message : '删除失败'); }
+  };
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold">文章管理</h1>
+        <Link to="/articles/new" className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium"><Plus className="w-4 h-4" /> 写文章</Link>
+      </div>
+
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 mb-4 flex gap-3">
+        <div className="flex-1 flex gap-2">
+          <input type="text" placeholder="搜索标题或内容…" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && onSearch()} className="flex-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+          <button onClick={onSearch} className="px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg text-sm"><Search className="w-4 h-4" /></button>
+        </div>
+        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }} className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm">
+          <option value="">全部状态</option>
+          <option value="published">已发布</option>
+          <option value="draft">草稿</option>
+          <option value="archived">已归档</option>
+        </select>
+      </div>
+
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+        {loading ? <div className="p-12 text-center text-gray-500">加载中…</div> : articles.length === 0 ? <div className="p-12 text-center text-gray-500">没有找到文章</div> : (
+          <div className="divide-y divide-gray-200 dark:divide-gray-800">
+            {articles.map(article => (
+              <div key={article.id} className="px-5 py-4 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                <div className="flex items-start gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                        article.status === 'published' ? 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400' :
+                        article.status === 'draft' ? 'bg-yellow-50 dark:bg-yellow-950/30 text-yellow-700 dark:text-yellow-400' :
+                        'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+                      }`}>{article.status === 'published' ? '已发布' : article.status === 'draft' ? '草稿' : '已归档'}</span>
+                      {article.visibility !== 'public' && <span className="text-xs text-gray-500">{article.visibility === 'private' ? '私密' : '密码保护'}</span>}
+                      {article.github_sha && <span className="text-xs text-gray-400">已同步 GitHub</span>}
+                    </div>
+                    <h3 className="font-semibold text-base truncate">{article.title}</h3>
+                    {article.excerpt && <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">{article.excerpt}</p>}
+                    <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+                      <span>{new Date(article.created_at).toLocaleString('zh-CN')}</span>
+                      {article.tags && article.tags.length > 0 && <div className="flex gap-1">{article.tags.slice(0, 3).map(tag => <span key={tag.id} className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: `${tag.color}20`, color: tag.color }}>{tag.name}</span>)}</div>}
+                    </div>
+                  </div>
+                  <div className="flex gap-1 flex-shrink-0">
+                    {article.status === 'published' && <a href={`https://xfchannel.top/tech/${article.slug}/`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="查看"><Eye className="w-4 h-4" /></a>}
+                    <Link to={`/articles/${article.id}/edit`} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="编辑"><Edit2 className="w-4 h-4" /></Link>
+                    <button onClick={() => onDelete(article.id, article.title)} className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500" title="删除"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {totalPages > 1 && (
+        <div className="mt-4 flex justify-center gap-2">
+          <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm disabled:opacity-50">上一页</button>
+          <span className="px-3 py-1.5 text-sm text-gray-600">{page} / {totalPages}</span>
+          <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)} className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm disabled:opacity-50">下一页</button>
+        </div>
+      )}
+    </div>
+  );
+}

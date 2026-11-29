@@ -1,0 +1,32 @@
+# 复制为 wrangler.toml 并填入实际值
+name = "xf-login-worker"
+main = "src/index.ts"
+compatibility_date = "2024-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+JWT_ISSUER = "xf-login"
+JWT_AUDIENCE = "xf-login"
+# 以下在开发环境可选
+# GITHUB_CLIENT_ID = ""
+# GITHUB_CLIENT_SECRET = ""
+# GOOGLE_CLIENT_ID = ""
+# GOOGLE_CLIENT_SECRET = ""
+# RESEND_API_KEY = "" # 用于发送邮件
+# FRONTEND_URL = "http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xf-login"
+database_id = "本地开发会自动创建"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "本地开发会自动创建"
+preview_id = "本地开发会自动创建"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "xf-login-assets"
+preview_bucket_name = "xf-login-assets-preview"

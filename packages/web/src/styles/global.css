@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased;
+  }
+}
+
+@layer components {
+  .prose-custom {
+    @apply prose prose-sm dark:prose-dark max-w-none;
+  }
+  .prose-custom h1 { @apply text-2xl font-bold mb-4; }
+  .prose-custom h2 { @apply text-xl font-semibold mb-3 mt-6; }
+  .prose-custom h3 { @apply text-lg font-medium mb-2 mt-4; }
+  .prose-custom p { @apply mb-4 leading-relaxed; }
+  .prose-custom code { @apply bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono; }
+  .prose-custom pre { @apply bg-gray-900 dark:bg-gray-950 p-4 rounded-lg overflow-x-auto; }
+  .prose-custom pre code { @apply bg-transparent p-0 text-sm; }
+  .prose-custom a { @apply underline underline-offset-2 hover:no-underline; }
+  .prose-custom blockquote { @apply border-l-4 border-brand-400 pl-4 italic my-4; }
+  .prose-custom ul { @apply list-disc list-inside mb-4 space-y-1; }
+  .prose-custom ol { @apply list-decimal list-inside mb-4 space-y-1; }
+  .prose-custom img { @apply rounded-lg my-4 max-w-full h-auto; }
+  .prose-custom table { @apply w-full border-collapse mb-4; }
+  .prose-custom th, .prose-custom td { @apply border border-gray-300 dark:border-gray-700 px-3 py-2 text-left; }
+  .prose-custom th { @apply bg-gray-100 dark:bg-gray-800 font-semibold; }
+
+  .comment-body {
+    @apply prose prose-sm dark:prose-dark max-w-none;
+  }
+  .comment-body p { @apply mb-2; }
+  .comment-body code { @apply bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono; }
+  .comment-body pre { @apply bg-gray-900 dark:bg-gray-950 p-3 rounded-lg overflow-x-auto; }
+  .comment-body pre code { @apply bg-transparent p-0 text-sm; }
+  .comment-body a { @apply underline underline-offset-2 hover:no-underline; }
+  .comment-body blockquote { @apply border-l-4 border-brand-400 pl-3 italic my-2; }
+  .comment-body ul { @apply list-disc list-inside mb-2 space-y-0.5; }
+  .comment-body ol { @apply list-decimal list-inside mb-2 space-y-0.5; }
+  .comment-body img { @apply rounded-lg my-2 max-w-full h-auto; }
+  .comment-body h1, .comment-body h2, .comment-body h3, .comment-body h4 { @apply font-semibold mt-3 mb-1; }
+  .comment-body h1 { @apply text-xl; }
+  .comment-body h2 { @apply text-lg; }
+  .comment-body h3 { @apply text-base; }
+}
+
+@layer utilities {
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: theme('colors.gray.400') transparent; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background-color: theme('colors.gray.400'); border-radius: 3px; }
+}
