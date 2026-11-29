@@ -46,15 +46,40 @@ export function SettingsPage() {
 function ProfileTab({ user, setUser }: { user: User | null; setUser: (u: User | null) => void }) {
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [username, setUsername] = useState(user?.username || '');
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const currentAvatar = avatarPreview || user?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setMsg({ type: 'err', text: '只能上传图片' }); return; }
+    if (file.size > 100 * 1024) { setMsg({ type: 'err', text: '头像不能超过 100KB' }); return; }
+    const reader = new FileReader();
+    reader.onload = () => setAvatarPreview(reader.result as string);
+    reader.readAsDataURL(file);
+    setMsg(null);
+  };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true); setMsg(null);
     try {
-      const res = await api.patch<{ user: Partial<User> }>('/users/me', { displayName, username, avatarUrl });
+      // 先上传头像（如果有新文件）
+      let finalAvatarUrl = user?.avatarUrl;
+      if (avatarPreview && avatarPreview !== user?.avatarUrl) {
+        const fileRes = await fetch(avatarPreview);
+        const blob = await fileRes.blob();
+        const formData = new FormData();
+        formData.append('avatar', new File([blob], 'avatar', { type: 'image/png' }));
+        const uploadRes = await api.postForm<{ avatarUrl: string }>('/users/me/avatar', formData);
+        if (!uploadRes.success) throw new Error(uploadRes.error?.message || '头像上传失败');
+        finalAvatarUrl = uploadRes.data!.avatarUrl;
+      }
+      // 再更新资料
+      const res = await api.patch<{ user: Partial<User> }>('/users/me', { displayName, username, avatarUrl: finalAvatarUrl });
       if (res.success && res.data) {
         setUser({ ...user!, ...res.data.user });
         setMsg({ type: 'ok', text: '保存成功' });
@@ -68,10 +93,11 @@ function ProfileTab({ user, setUser }: { user: User | null; setUser: (u: User | 
       <h2 className="font-semibold mb-2">个人资料</h2>
       {msg && <div className={`p-3 rounded-lg text-sm ${msg.type === 'ok' ? 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300' : 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'}`}>{msg.text}</div>}
       <div className="flex items-center gap-4">
-        <img src={avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`} alt="" className="w-16 h-16 rounded-full" />
+        <img src={currentAvatar} alt="" className="w-16 h-16 rounded-full" />
         <div className="flex-1">
-          <label className="block text-xs font-medium text-gray-500 mb-1">头像 URL</label>
-          <input type="url" value={avatarUrl} onChange={e => setAvatarUrl(e.target.value)} placeholder="https://…" className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
+          <label className="block text-xs font-medium text-gray-500 mb-1">上传头像（≤100KB，image/*）</label>
+          <input type="file" accept="image/*" onChange={handleFileChange} className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
+          <p className="text-xs text-gray-500 mt-1">选中后会即时预览，保存资料时一并上传</p>
         </div>
       </div>
       <div><label className="block text-sm font-medium mb-1.5">显示名称</label><input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /></div>

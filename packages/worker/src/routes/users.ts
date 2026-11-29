@@ -272,4 +272,41 @@ users.get('/:username', async (c) => {
   });
 });
 
+// 上传头像（base64 存 D1，限制 100KB）
+users.post('/me/avatar', async (c) => {
+  const auth = c.get('auth');
+  if (!auth.user) return c.json<ApiResponse>({ success: false, error: { code: 'UNAUTHORIZED', message: '未登录' } }, 401);
+
+  const contentType = c.req.header('content-type') || '';
+  if (!contentType.includes('multipart/form-data')) {
+    return c.json<ApiResponse>({ success: false, error: { code: 'BAD_REQUEST', message: '需 multipart/form-data' } }, 400);
+  }
+
+  const formData = await c.req.formData();
+  const file = formData.get('avatar') as File | null;
+  if (!file) return c.json<ApiResponse>({ success: false, error: { code: 'BAD_REQUEST', message: '缺少 avatar 文件' } }, 400);
+
+  // 限制大小 100KB
+  const MAX_SIZE = 100 * 1024;
+  if (file.size > MAX_SIZE) {
+    return c.json<ApiResponse>({ success: false, error: { code: 'FILE_TOO_LARGE', message: `头像不能超过 ${MAX_SIZE / 1024}KB` } }, 400);
+  }
+  // 限制类型
+  if (!file.type.startsWith('image/')) {
+    return c.json<ApiResponse>({ success: false, error: { code: 'INVALID_FILE_TYPE', message: '只能上传图片' } }, 400);
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+  const dataUri = `data:${file.type};base64,${base64}`;
+
+  const repos = createRepositories(c.env.DB);
+  const user = await repos.users.update(auth.user.id, { avatar_url: dataUri });
+
+  return c.json<ApiResponse>({
+    success: true,
+    data: { avatarUrl: user!.avatar_url },
+  });
+});
+
 export default users;

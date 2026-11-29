@@ -26,11 +26,6 @@ binding = "SESSIONS"
 id = "63bcf3021649405f8c61773d490641f2"
 preview_id = "63bcf3021649405f8c61773d490641f2"
 
-[[r2_buckets]]
-binding = "ASSETS"
-bucket_name = "xf-login-assets"
-preview_bucket_name = "xf-login-assets-preview"
-
 [triggers]
 crons = ["0 3 * * *"]
 
