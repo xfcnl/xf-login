@@ -29,7 +29,17 @@ async function request<T>(
     credentials: 'include',
   });
 
-  const data = (await res.json()) as ApiResponse<T>;
+  // Handle empty response
+  const text = await res.text();
+  if (!text) {
+    throw new ApiError('Empty response', 'EMPTY_RESPONSE', res.status);
+  }
+  let data: ApiResponse<T>;
+  try {
+    data = JSON.parse(text) as ApiResponse<T>;
+  } catch {
+    throw new ApiError('Invalid JSON response', 'INVALID_JSON', res.status);
+  }
 
   if (!res.ok) {
     if (res.status === 401 && !path.includes('/auth/refresh') && !path.includes('/auth/login')) {
