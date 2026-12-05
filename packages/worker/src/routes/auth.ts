@@ -285,7 +285,7 @@ auth.get('/github/authorize-repo', (c) => {
     return c.redirect(`${c.env.FRONTEND_URL}/comments?error=admin_required`);
   }
 
-  const redirectUri = `${new URL(c.env.FRONTEND_URL).origin}/auth/github/callback`;
+  const redirectUri = `${new URL(c.env.API_URL).origin}/api/auth/github/callback`;
   // 管理 Discussions 需要仓库写权限；公有博客仓库用 public_repo 就够了
   const scope = c.env.GITHUB_REPO_SCOPE || 'public_repo';
   const state = crypto.randomUUID();
@@ -309,7 +309,7 @@ auth.get('/github', (c) => {
     return c.json<ApiResponse>({ success: false, error: { code: 'OAUTH_NOT_CONFIGURED', message: 'GitHub OAuth 未配置' } }, 500);
   }
 
-  const redirectUri = `${new URL(c.env.FRONTEND_URL).origin}/auth/github/callback`;
+  const redirectUri = `${new URL(c.env.API_URL).origin}/api/auth/github/callback`;
   const scope = 'read:user user:email';
   const state = crypto.randomUUID();
 
@@ -454,7 +454,7 @@ auth.get('/google', (c) => {
     return c.json<ApiResponse>({ success: false, error: { code: 'OAUTH_NOT_CONFIGURED', message: 'Google OAuth 未配置' } }, 500);
   }
 
-  const redirectUri = `${new URL(c.env.FRONTEND_URL).origin}/auth/google/callback`;
+  const redirectUri = `${new URL(c.env.API_URL).origin}/api/auth/google/callback`;
   const scope = 'openid email profile';
   const state = crypto.randomUUID();
 
@@ -479,7 +479,7 @@ auth.get('/google/callback', async (c) => {
   try {
     const clientId = c.env.GOOGLE_CLIENT_ID!;
     const clientSecret = c.env.GOOGLE_CLIENT_SECRET!;
-    const redirectUri = `${new URL(c.env.FRONTEND_URL).origin}/auth/google/callback`;
+    const redirectUri = `${new URL(c.env.API_URL).origin}/api/auth/google/callback`;
 
     // 交换 access token
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {

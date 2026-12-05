@@ -15,6 +15,7 @@ export interface CloudflareBindings {
   GOOGLE_CLIENT_SECRET?: string;
   RESEND_API_KEY?: string;
   FRONTEND_URL: string;
+  API_URL: string;
   GITHUB_REPO_OWNER: string;
   GITHUB_REPO_NAME: string;
   GITHUB_TOKEN: string;

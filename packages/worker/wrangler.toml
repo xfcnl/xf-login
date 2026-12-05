@@ -8,6 +8,7 @@ ENVIRONMENT = "production"
 JWT_ISSUER = "xf-login"
 JWT_AUDIENCE = "xf-login"
 FRONTEND_URL = "https://auth.xfchannel.top"
+API_URL = "https://api.xfchannel.top"
 GITHUB_REPO_OWNER = "xfcnl"
 GITHUB_REPO_NAME = "xfcnl.github.io"
 

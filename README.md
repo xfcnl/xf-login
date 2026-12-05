@@ -199,4 +199,4 @@ npm run deploy:web      # astro build + wrangler pages deploy
 
 ## License
 
-MIT
+Apache 2.0
