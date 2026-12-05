@@ -247,14 +247,18 @@ admin.post('/sync/push-articles', async (c) => {
   const github = createGitHubService(c.env);
   const repos = createRepositories(c.env.DB);
 
-  const result = await repos.articles.list({ page: 1, pageSize: 100, status: 'published' });
+  const limit = Number(c.req.query('limit')) || 10;
+  const result = await repos.articles.list({ page: 1, pageSize: limit, status: 'published' });
   let synced = 0;
   let failed = 0;
   const errors: string[] = [];
 
   for (const article of result.items) {
     try {
-      await github.syncArticleToGitHub(article);
+      await Promise.race([
+        github.syncArticleToGitHub(article),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 15000))
+      ]);
       synced++;
     } catch (error) {
       failed++;
