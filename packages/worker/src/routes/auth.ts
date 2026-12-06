@@ -396,7 +396,7 @@ auth.get('/github/callback', async (c) => {
 
     // 获取用户信息
     const userResponse = await fetch('https://api.github.com/user', {
-      headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json' },
+      headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'xf-login' },
     });
     const userText = await userResponse.text();
     console.log('[GitHub OAuth] Raw user response:', userText.slice(0, 500));
@@ -411,7 +411,7 @@ auth.get('/github/callback', async (c) => {
     // Test the access token with a simple API call
     try {
       const testRes = await fetch('https://api.github.com/user', {
-        headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json' },
+        headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'xf-login' },
       });
       console.log('[GitHub OAuth] User API test status:', testRes.status);
       if (!testRes.ok) {
@@ -464,7 +464,7 @@ auth.get('/github/callback', async (c) => {
     // ========== 正常登录流程 ==========
     // 获取邮箱
     const emailsResponse = await fetch('https://api.github.com/user/emails', {
-      headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json' },
+      headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'xf-login' },
     });
     const emails = await emailsResponse.json() as Array<{ primary: boolean; verified: boolean; email: string }>;
     const primaryEmail = emails.find((e) => e.primary && e.verified)?.email;
@@ -588,3 +588,29 @@ auth.get('/google/callback', async (c) => {
 });
 
 export default auth;
+// Test endpoint for GitHub API connectivity
+auth.get('/test-github-api', async (c) => {
+  const testToken = c.env.GITHUB_TOKEN_TEST;
+  if (!testToken) {
+    return c.json({ error: 'GITHUB_TOKEN_TEST not set' }, 500);
+  }
+  
+  try {
+    const res = await fetch('https://api.github.com/user', {
+      headers: { 
+        'Authorization': `Bearer ${testToken}`, 
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'xf-login'
+      },
+    });
+    const text = await res.text();
+    return c.json({ 
+      status: res.status, 
+      ok: res.ok,
+      response: text.slice(0, 500),
+      headers: Object.fromEntries(res.headers.entries())
+    });
+  } catch (e) {
+    return c.json({ error: String(e) }, 500);
+  }
+});
