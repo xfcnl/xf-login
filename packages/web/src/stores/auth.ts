@@ -76,11 +76,20 @@ export const useAuthStore = create<AuthState>()(
           const res = await api.get<{ user: User }>('/auth/me');
           if (res.success && res.data) {
             set({ user: res.data.user, isAuthenticated: true, isLoading: false });
+          } else if (res.error?.code === 'UNAUTHORIZED') {
+            // Token expired and refresh failed - api.ts already cleared tokens
+            set({ user: null, isAuthenticated: false, isLoading: false });
           } else {
             set({ user: null, isAuthenticated: false, isLoading: false });
           }
-        } catch {
-          set({ user: null, isAuthenticated: false, isLoading: false });
+        } catch (err) {
+          // Network error or refresh failed
+          if (err instanceof Error && err.message.includes('UNAUTHORIZED')) {
+            set({ user: null, isAuthenticated: false, isLoading: false });
+          } else {
+            // Network error - keep previous state, don't log out
+            set({ isLoading: false });
+          }
         }
       },
 

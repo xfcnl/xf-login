@@ -19,10 +19,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, isLoading, isAuthenticated, login, register, logout, fetchMe } = useAuthStore();
 
   useEffect(() => {
-    if (isLoading && !isAuthenticated) {
-      fetchMe();
-    }
-  }, [isLoading, isAuthenticated, fetchMe]);
+    // Always validate token on mount, even if persisted state says authenticated
+    // This handles expired tokens and ensures fresh user data
+    fetchMe();
+  }, [fetchMe]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, isAuthenticated, login, register, logout, fetchMe }}>
