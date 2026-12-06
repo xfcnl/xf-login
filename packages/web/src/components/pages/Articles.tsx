@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import type { Article } from '@/types';
+import { useAuthStore } from '@/stores/auth';
 import { Plus, Search, Trash2, Edit2, Eye, Loader2 } from 'lucide-react';
 
 export function ArticlesPage() {
+  const { user } = useAuthStore();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -78,8 +80,12 @@ export function ArticlesPage() {
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
                     {article.status === 'published' && <a href={`https://xfchannel.top/tech/${article.slug}/`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="查看"><Eye className="w-4 h-4" /></a>}
-                    <Link to={`/articles/${article.id}/edit`} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="编辑"><Edit2 className="w-4 h-4" /></Link>
-                    <button onClick={() => onDelete(article.id, article.title)} className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500" title="删除"><Trash2 className="w-4 h-4" /></button>
+                    {user && (user.id === article.author_id || user.role === 'admin') && (
+                      <>
+                        <Link to={`/articles/${article.id}/edit`} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="编辑"><Edit2 className="w-4 h-4" /></Link>
+                        <button onClick={() => onDelete(article.id, article.title)} className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500" title="删除"><Trash2 className="w-4 h-4" /></button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

@@ -4,13 +4,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import type { Article, Tag } from '@/types';
+import { useAuthStore } from '@/stores/auth';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { Save, Eye, ArrowLeft, Loader2, Github } from 'lucide-react';
+import { Save, Eye, ArrowLeft, Loader2, Github, AlertCircle } from 'lucide-react';
 
 export function ArticleEditorPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const isEdit = !!id;
 
   const [title, setTitle] = useState('');
@@ -26,6 +28,7 @@ export function ArticleEditorPage() {
   const [preview, setPreview] = useState(false);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
 
   useEffect(() => {
     api.get('/articles/tags').then(res => { if (res.success) setAllTags((res.data as Tag[]) || []); });
@@ -36,6 +39,12 @@ export function ArticleEditorPage() {
     api.get(`/articles/${id}`).then(res => {
       if (res.success && res.data) {
         const a = res.data as Article;
+        // 权限检查：只能编辑自己的文章（管理员除外）
+        if (!user || (user.id !== a.author_id && user.role !== 'admin')) {
+          setForbidden(true);
+          setLoading(false);
+          return;
+        }
         setTitle(a.title);
         setSlug(a.slug);
         setExcerpt(a.excerpt || '');
@@ -44,9 +53,11 @@ export function ArticleEditorPage() {
         setStatus(a.status === 'published' ? 'published' : 'draft');
         setVisibility(a.visibility);
         setTags((a.tags || []).map(t => t.name).join(', '));
+      } else if (res.error?.code === 'FORBIDDEN' || res.error?.code === 'NOT_FOUND') {
+        setForbidden(true);
       }
     }).finally(() => setLoading(false));
-  }, [id, isEdit]);
+  }, [id, isEdit, user]);
 
   useEffect(() => {
     if (!isEdit && title && !slug) {
@@ -72,6 +83,17 @@ export function ArticleEditorPage() {
   const renderedPreview = preview ? DOMPurify.sanitize(marked.parse(content, { async: false }) as string) : '';
 
   if (loading) return <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>;
+
+  if (forbidden) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center p-12 text-center">
+        <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
+        <h1 className="text-2xl font-bold text-red-600 dark:text-red-400 mb-2">无权访问</h1>
+        <p className="text-gray-600 dark:text-gray-400 mb-6">您只能编辑自己的文章</p>
+        <button onClick={() => navigate('/articles')} className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg">返回文章列表</button>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex flex-col">
