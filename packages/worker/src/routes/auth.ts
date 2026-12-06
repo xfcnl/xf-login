@@ -414,6 +414,10 @@ auth.get('/github/callback', async (c) => {
         headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json' },
       });
       console.log('[GitHub OAuth] User API test status:', testRes.status);
+      if (!testRes.ok) {
+        const errText = await testRes.text();
+        console.log('[GitHub OAuth] User API error response:', errText.slice(0, 500));
+      }
     } catch (e) {
       console.log('[GitHub OAuth] User API test failed:', e);
     }
