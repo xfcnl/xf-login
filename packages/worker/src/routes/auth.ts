@@ -368,6 +368,8 @@ auth.get('/github/callback', async (c) => {
   try {
     const clientId = c.env.GITHUB_CLIENT_ID!;
     const clientSecret = c.env.GITHUB_CLIENT_SECRET!;
+    
+    console.log('[GitHub OAuth] Starting token exchange', { code: code?.slice(0, 10) });
 
     // 交换 access token
     const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
@@ -377,6 +379,7 @@ auth.get('/github/callback', async (c) => {
     });
 
     const tokenData = await tokenResponse.json() as { access_token?: string; scope?: string; error?: string; error_description?: string };
+    console.log('[GitHub OAuth] Token response', { error: tokenData.error, hasToken: !!tokenData.access_token });
     if (tokenData.error) throw new Error(tokenData.error_description);
 
     const accessToken = tokenData.access_token!;
@@ -386,6 +389,7 @@ auth.get('/github/callback', async (c) => {
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json' },
     });
     const githubUser = await userResponse.json() as { id: number; login: string; name?: string; avatar_url?: string };
+    console.log('[GitHub OAuth] Got user', { id: githubUser.id, login: githubUser.login });
 
     // ========== 仓库授权回流（不新建会话，只保存令牌） ==========
     if (isRepoFlow) {
@@ -466,11 +470,13 @@ auth.get('/github/callback', async (c) => {
 
     return c.redirect(`${c.env.FRONTEND_URL}/auth/callback?token=${jwtAccessToken}&refresh=${refreshToken}`);
   } catch (error) {
-    console.error('GitHub OAuth error:', error);
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    console.error('GitHub OAuth error:', { message: errorMsg, stack: errorStack, isRepoFlow });
     if (isRepoFlow) {
-      return c.redirect(`${c.env.FRONTEND_URL}/comments?error=oauth_failed`);
+      return c.redirect(`${c.env.FRONTEND_URL}/comments?error=oauth_failed&details=${encodeURIComponent(errorMsg.slice(0, 100))}`);
     }
-    return c.redirect(`${c.env.FRONTEND_URL}/login?error=oauth_failed`);
+    return c.redirect(`${c.env.FRONTEND_URL}/login?error=oauth_failed&details=${encodeURIComponent(errorMsg.slice(0, 100))}`);
   }
 });
 
