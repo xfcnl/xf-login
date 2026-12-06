@@ -2,6 +2,23 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { zValidator } from '@hono/zod-validator';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
+
+// 获取根域名用于跨子域 Cookie 共享 (如 xfchannel.top -> .xfchannel.top)
+function getCookieDomain(env: CloudflareBindings): string {
+  try {
+    const url = new URL(env.API_URL);
+    const hostname = url.hostname;
+    const parts = hostname.split('.');
+    if (parts.length >= 2) {
+      // 取后两段作为根域名 (如 api.xfchannel.top -> xfchannel.top)
+      const rootDomain = parts.slice(-2).join('.');
+      return `.${rootDomain}`;
+    }
+    return hostname;
+  } catch {
+    return '';
+  }
+}
 import { createAuthService } from '../services/auth';
 import { createEmailService } from '../services/email';
 import { rateLimitMiddleware } from '../middleware/auth';
@@ -66,14 +83,15 @@ auth.post('/register', rateLimitMiddleware(5, 60 * 1000), zValidator('json', reg
   const authService = createAuthService(c.env);
 
   try {
-    const { user, accessToken, refreshToken } = await authService.register({ email, username, password });
+    const { user, session, accessToken, refreshToken } = await authService.register({ email, username, password });
 
     // 发送欢迎邮件
     const emailService = createEmailService(c.env);
     await emailService.sendWelcomeEmail(user.email, user.username);
 
     // 设置 Cookie
-    c.header('Set-Cookie', `session=${accessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
+    const cookieDomain = getCookieDomain(c.env);
+    c.header('Set-Cookie', `session=${session.id}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}; Domain=${cookieDomain}`);
 
     return c.json<ApiResponse>({
       success: true,
@@ -105,7 +123,7 @@ auth.post('/login', rateLimitMiddleware(10, 60 * 1000), zValidator('json', login
   const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || null;
 
   try {
-    const { user, accessToken, refreshToken } = await authService.login(email, password, userAgent, ip, rememberMe);
+    const { user, session, accessToken, refreshToken } = await authService.login(email, password, userAgent, ip, rememberMe);
 
     // 发送登录提醒邮件（可选）
     const emailService = createEmailService(c.env);
@@ -113,7 +131,8 @@ auth.post('/login', rateLimitMiddleware(10, 60 * 1000), zValidator('json', login
 
     // 设置 Cookie
     const maxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7;
-    c.header('Set-Cookie', `session=${accessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
+    const cookieDomain = getCookieDomain(c.env);
+    c.header('Set-Cookie', `session=${session.id}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}; Domain=${cookieDomain}`);
 
     return c.json<ApiResponse>({
       success: true,
@@ -150,7 +169,8 @@ auth.post('/logout', async (c) => {
   }
 
   // 清除 Cookie
-  c.header('Set-Cookie', 'session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+  const cookieDomain = getCookieDomain(c.env);
+  c.header('Set-Cookie', `session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Domain=${cookieDomain}`);
 
   return c.json<ApiResponse>({ success: true, data: { message: '已登出' } });
 });
@@ -290,12 +310,15 @@ auth.get('/github/authorize-repo', (c) => {
   const scope = c.env.GITHUB_REPO_SCOPE || 'public_repo';
   const state = crypto.randomUUID();
   const secure = new URL(c.env.FRONTEND_URL).protocol === 'https:';
+  const cookieDomain = getCookieDomain(c.env);
 
   setCookie(c, 'oauth_repo_state', state, {
     path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 600,
+    domain: cookieDomain,
   });
   setCookie(c, 'oauth_repo_user', auth.user.id, {
     path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 600,
+    domain: cookieDomain,
   });
 
   const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${state}`;
@@ -314,7 +337,8 @@ auth.get('/github', (c) => {
   const state = crypto.randomUUID();
 
   // 将 state 存储到 KV 或 Cookie 中，这里简化处理
-  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  const cookieDomain = getCookieDomain(c.env);
+  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Domain=${cookieDomain}`);
 
   const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}&state=${state}`;
   return c.redirect(url);
@@ -336,9 +360,10 @@ auth.get('/github/callback', async (c) => {
   }
 
   // 清理 state cookie
-  deleteCookie(c, 'oauth_state', { path: '/' });
-  deleteCookie(c, 'oauth_repo_state', { path: '/' });
-  deleteCookie(c, 'oauth_repo_user', { path: '/' });
+  const cookieDomain = getCookieDomain(c.env);
+  deleteCookie(c, 'oauth_state', { path: '/', domain: cookieDomain });
+  deleteCookie(c, 'oauth_repo_state', { path: '/', domain: cookieDomain });
+  deleteCookie(c, 'oauth_repo_user', { path: '/', domain: cookieDomain });
 
   try {
     const clientId = c.env.GITHUB_CLIENT_ID!;
@@ -429,12 +454,14 @@ auth.get('/github/callback', async (c) => {
     }
 
     // 创建会话
-    const { accessToken: jwtAccessToken, refreshToken } = await authService.createSession(user, c.req.header('User-Agent') || null, c.req.header('CF-Connecting-IP') || null, true);
+    const { session, accessToken: jwtAccessToken, refreshToken } = await authService.createSession(user, c.req.header('User-Agent') || null, c.req.header('CF-Connecting-IP') || null, true);
 
-    setCookie(c, 'session', jwtAccessToken, {
+    const cookieDomain = getCookieDomain(c.env);
+    setCookie(c, 'session', session.id, {
       path: '/', httpOnly: true,
       secure: new URL(c.env.FRONTEND_URL).protocol === 'https:',
       sameSite: 'Lax', maxAge: 60 * 60 * 24 * 30,
+      domain: cookieDomain,
     });
 
     return c.redirect(`${c.env.FRONTEND_URL}/auth/callback?token=${jwtAccessToken}&refresh=${refreshToken}`);
@@ -458,7 +485,8 @@ auth.get('/google', (c) => {
   const scope = 'openid email profile';
   const state = crypto.randomUUID();
 
-  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  const cookieDomain = getCookieDomain(c.env);
+  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Domain=${cookieDomain}`);
 
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&response_type=code&state=${state}&access_type=offline&prompt=consent`;
   return c.redirect(url);
@@ -474,7 +502,8 @@ auth.get('/google/callback', async (c) => {
     return c.redirect(`${c.env.FRONTEND_URL}/login?error=invalid_oauth_state`);
   }
 
-  c.header('Set-Cookie', 'oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+  const cookieDomain = getCookieDomain(c.env);
+  c.header('Set-Cookie', `oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Domain=${cookieDomain}`);
 
   try {
     const clientId = c.env.GOOGLE_CLIENT_ID!;
@@ -508,9 +537,10 @@ auth.get('/google/callback', async (c) => {
       avatar_url: googleUser.picture,
     });
 
-    const { accessToken: jwtAccessToken, refreshToken } = await authService.createSession(user, c.req.header('User-Agent') || null, c.req.header('CF-Connecting-IP') || null, true);
+    const { session, accessToken: jwtAccessToken, refreshToken } = await authService.createSession(user, c.req.header('User-Agent') || null, c.req.header('CF-Connecting-IP') || null, true);
 
-    c.header('Set-Cookie', `session=${jwtAccessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
+    const cookieDomain = getCookieDomain(c.env);
+    c.header('Set-Cookie', `session=${session.id}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}; Domain=${cookieDomain}`);
 
     return c.redirect(`${c.env.FRONTEND_URL}/auth/callback?token=${jwtAccessToken}&refresh=${refreshToken}`);
   } catch (error) {

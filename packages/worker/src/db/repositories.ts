@@ -174,6 +174,10 @@ export class SessionRepository {
   async deleteExpired(): Promise<number> {
     return doDelete(this.db, 'sessions', 'expires_at <= ?', [now()]);
   }
+
+  async updateTokenHash(id: string, tokenHash: string): Promise<void> {
+    await execute(this.db, 'UPDATE sessions SET token_hash = ? WHERE id = ?', [tokenHash, id]);
+  }
 }
 
 // ==================== Article ====================

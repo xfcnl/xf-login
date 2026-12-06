@@ -95,17 +95,21 @@ export class AuthService {
 
   // ==================== 会话管理 ====================
   async createSession(user: User, userAgent: string | null, ip: string | null, rememberMe = false): Promise<{ session: Session; accessToken: string; refreshToken: string }> {
-    const sessionId = uuidv4().replace(/-/g, '');
-    const tokenHash = await this.hashToken(sessionId);
     const expiresAt = now() + (rememberMe ? 60 * 60 * 24 * 30 * 1000 : 60 * 60 * 24 * 7 * 1000); // 30天 或 7天
 
+    // 先创建会话获取 ID，再用 ID 生成 token_hash
     const session = await this.repos.sessions.create({
       user_id: user.id,
-      token_hash: tokenHash,
+      token_hash: '', // 临时占位，稍后更新
       user_agent: userAgent,
       ip,
       expires_at: expiresAt,
     });
+
+    // 使用会话 ID 生成 token_hash 并更新
+    const tokenHash = await this.hashToken(session.id);
+    await this.repos.sessions.updateTokenHash(session.id, tokenHash);
+    session.token_hash = tokenHash;
 
     const accessToken = await this.createAccessToken(user, session.id);
     const refreshToken = await this.createRefreshToken(user, session.id);
