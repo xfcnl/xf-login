@@ -381,7 +381,7 @@ auth.get('/github/callback', async (c) => {
     });
 
     const tokenText = await tokenResponse.text();
-    console.log('[GitHub OAuth] Raw token response:', tokenText.slice(0, 500));
+    console.log('[GitHub OAuth] Raw token response:', tokenText.slice(0, 1000));
     let tokenData;
     try {
       tokenData = JSON.parse(tokenText) as { access_token?: string; scope?: string; error?: string; error_description?: string };
@@ -389,7 +389,7 @@ auth.get('/github/callback', async (c) => {
       console.error('[GitHub OAuth] Failed to parse token response:', e);
       throw new Error('Invalid token response from GitHub: ' + tokenText.slice(0, 200));
     }
-    console.log('[GitHub OAuth] Token response', { error: tokenData.error, hasToken: !!tokenData.access_token, scope: tokenData.scope });
+    console.log('[GitHub OAuth] Token response', { error: tokenData.error, hasToken: !!tokenData.access_token, scope: tokenData.scope, tokenLength: tokenData.access_token?.length });
     if (tokenData.error) throw new Error(tokenData.error_description);
 
     const accessToken = tokenData.access_token!;
