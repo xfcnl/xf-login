@@ -312,12 +312,13 @@ auth.get('/github/authorize-repo', (c) => {
   const secure = new URL(c.env.FRONTEND_URL).protocol === 'https:';
   const cookieDomain = getCookieDomain(c.env);
 
+  // OAuth state cookies need SameSite=None to survive cross-site redirect from GitHub
   setCookie(c, 'oauth_repo_state', state, {
-    path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 600,
+    path: '/', httpOnly: true, secure, sameSite: 'None', maxAge: 600,
     domain: cookieDomain,
   });
   setCookie(c, 'oauth_repo_user', auth.user.id, {
-    path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 600,
+    path: '/', httpOnly: true, secure, sameSite: 'None', maxAge: 600,
     domain: cookieDomain,
   });
 
@@ -338,7 +339,8 @@ auth.get('/github', (c) => {
 
   // 将 state 存储到 KV 或 Cookie 中，这里简化处理
   const cookieDomain = getCookieDomain(c.env);
-  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Domain=${cookieDomain}`);
+  // OAuth state cookies need SameSite=None to survive cross-site redirect from GitHub
+  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=600; Domain=${cookieDomain}`);
 
   const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}&state=${state}`;
   return c.redirect(url);
@@ -517,7 +519,8 @@ auth.get('/google', (c) => {
   const state = crypto.randomUUID();
 
   const cookieDomain = getCookieDomain(c.env);
-  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Domain=${cookieDomain}`);
+  // OAuth state cookies need SameSite=None to survive cross-site redirect from GitHub
+  c.header('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=600; Domain=${cookieDomain}`);
 
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&response_type=code&state=${state}&access_type=offline&prompt=consent`;
   return c.redirect(url);
