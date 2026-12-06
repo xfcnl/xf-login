@@ -85,9 +85,9 @@ auth.post('/register', rateLimitMiddleware(5, 60 * 1000), zValidator('json', reg
   try {
     const { user, session, accessToken, refreshToken } = await authService.register({ email, username, password });
 
-    // 发送欢迎邮件
+    // 发送欢迎邮件（后台异步，不阻塞响应）
     const emailService = createEmailService(c.env);
-    await emailService.sendWelcomeEmail(user.email, user.username);
+    c.executionCtx?.waitUntil(emailService.sendWelcomeEmail(user.email, user.username));
 
     // 设置 Cookie
     const cookieDomain = getCookieDomain(c.env);
@@ -125,9 +125,9 @@ auth.post('/login', rateLimitMiddleware(10, 60 * 1000), zValidator('json', login
   try {
     const { user, session, accessToken, refreshToken } = await authService.login(email, password, userAgent, ip, rememberMe);
 
-    // 发送登录提醒邮件（可选）
+    // 发送登录提醒邮件（后台异步，不阻塞响应）
     const emailService = createEmailService(c.env);
-    await emailService.sendLoginAlertEmail(user.email, user.username, ip || 'unknown', userAgent || 'unknown');
+    c.executionCtx?.waitUntil(emailService.sendLoginAlertEmail(user.email, user.username, ip || 'unknown', userAgent || 'unknown'));
 
     // 设置 Cookie
     const maxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7;
