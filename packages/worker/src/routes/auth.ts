@@ -387,7 +387,7 @@ auth.get('/github/callback', async (c) => {
       console.error('[GitHub OAuth] Failed to parse token response:', e);
       throw new Error('Invalid token response from GitHub: ' + tokenText.slice(0, 200));
     }
-    console.log('[GitHub OAuth] Token response', { error: tokenData.error, hasToken: !!tokenData.access_token });
+    console.log('[GitHub OAuth] Token response', { error: tokenData.error, hasToken: !!tokenData.access_token, scope: tokenData.scope });
     if (tokenData.error) throw new Error(tokenData.error_description);
 
     const accessToken = tokenData.access_token!;
@@ -406,6 +406,15 @@ auth.get('/github/callback', async (c) => {
       throw new Error('Invalid user response from GitHub: ' + userText.slice(0, 200));
     }
     console.log('[GitHub OAuth] Got user', { id: githubUser.id, login: githubUser.login });
+    // Test the access token with a simple API call
+    try {
+      const testRes = await fetch('https://api.github.com/user', {
+        headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json' },
+      });
+      console.log('[GitHub OAuth] User API test status:', testRes.status);
+    } catch (e) {
+      console.log('[GitHub OAuth] User API test failed:', e);
+    }
 
     // ========== 仓库授权回流（不新建会话，只保存令牌） ==========
     if (isRepoFlow) {
