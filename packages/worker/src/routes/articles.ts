@@ -36,10 +36,10 @@ const querySchema = z.object({
 
 // Base64 解码辅助函数
 const decodeIfEncoded = (data: Record<string, unknown>): Record<string, unknown> => {
-  if (!data._encoded) return data;
+  if (!data['_encoded']) return data;
   const decode = (str: string) => decodeURIComponent(escape(atob(str)));
   const fieldsToDecode = ['title', 'content', 'excerpt', 'coverImage'];
-  const result = { ...data };
+  const result: Record<string, unknown> = { ...data };
   for (const field of fieldsToDecode) {
     if (typeof result[field] === 'string') {
       try {
@@ -50,8 +50,8 @@ const decodeIfEncoded = (data: Record<string, unknown>): Record<string, unknown>
     }
   }
   // 解码 tags 数组
-  if (Array.isArray(result.tags)) {
-    result.tags = result.tags.map((tag: unknown) => {
+  if (Array.isArray(result['tags'])) {
+    result['tags'] = result['tags'].map((tag: unknown) => {
       if (typeof tag === 'string') {
         try {
           return decode(tag);
@@ -62,7 +62,7 @@ const decodeIfEncoded = (data: Record<string, unknown>): Record<string, unknown>
       return tag;
     });
   }
-  delete result._encoded;
+  delete result['_encoded'];
   return result;
 };
 
@@ -72,11 +72,11 @@ articles.post('/', requireAuth, requireAdmin, async (c) => {
   const rawData = await c.req.json();
   const data = decodeIfEncoded(rawData);
   // 验证
-  const validated = createArticleSchema.parse(data);
+  const validated = createArticleSchema.parse(data) as CreateArticleForm;
   const articleService = createArticleService(c.env);
 
   try {
-    const article = await articleService.createArticle(auth.user!.id, data);
+    const article = await articleService.createArticle(auth.user!.id, validated);
     return c.json<ApiResponse>({
       success: true,
       data: article,
@@ -203,11 +203,11 @@ articles.put('/:id', requireAuth, requireAdmin, async (c) => {
   const id = c.req.param('id');
   const rawData = await c.req.json();
   const data = decodeIfEncoded(rawData);
-  const validated = updateArticleSchema.parse(data);
+  const validated = updateArticleSchema.parse(data) as UpdateArticleForm;
   const articleService = createArticleService(c.env);
 
   try {
-    const article = await articleService.updateArticle(id, auth.user!.id, auth.user!.role, data);
+    const article = await articleService.updateArticle(id, auth.user!.id, auth.user!.role, validated);
     if (!article) {
       return c.json<ApiResponse>({ success: false, error: { code: 'NOT_FOUND', message: '文章不存在' } }, 404);
     }
