@@ -26,5 +26,8 @@ export default defineConfig({
     build: {
       target: 'es2022',
     },
+    define: {
+      'import.meta.env.PUBLIC_API_URL': JSON.stringify(process.env.PUBLIC_API_URL || 'https://api.xfchannel.top/api'),
+    },
   },
 });
