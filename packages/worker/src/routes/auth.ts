@@ -588,29 +588,3 @@ auth.get('/google/callback', async (c) => {
 });
 
 export default auth;
-// Test endpoint for GitHub API connectivity
-auth.get('/test-github-api', async (c) => {
-  const testToken = c.env.GITHUB_TOKEN_TEST;
-  if (!testToken) {
-    return c.json({ error: 'GITHUB_TOKEN_TEST not set' }, 500);
-  }
-  
-  try {
-    const res = await fetch('https://api.github.com/user', {
-      headers: { 
-        'Authorization': `Bearer ${testToken}`, 
-        'Accept': 'application/vnd.github+json',
-        'User-Agent': 'xf-login'
-      },
-    });
-    const text = await res.text();
-    return c.json({ 
-      status: res.status, 
-      ok: res.ok,
-      response: text.slice(0, 500),
-      headers: Object.fromEntries(res.headers.entries())
-    });
-  } catch (e) {
-    return c.json({ error: String(e) }, 500);
-  }
-});

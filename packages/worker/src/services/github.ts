@@ -264,7 +264,7 @@ export class GitHubService {
               body
               bodyHTML
               category { id name emoji }
-              author { id login name email avatarUrl url }
+              author { id login email avatarUrl url ... on User { name } }
               createdAt
               updatedAt
               url
@@ -274,7 +274,7 @@ export class GitHubService {
                   id
                   body
                   bodyHTML
-                  author { id login name email avatarUrl url }
+                  author { id login email avatarUrl url ... on User { name } }
                   createdAt
                   updatedAt
                   url
@@ -311,11 +311,11 @@ export class GitHubService {
             body
             bodyHTML
             category { id name emoji }
-            author { id login name email avatarUrl url }
+            author { id login email avatarUrl url ... on User { name } }
             createdAt
             updatedAt
             url
-            comments { totalCount nodes { id body bodyHTML author { id login name email avatarUrl url } createdAt updatedAt url reactions { totalCount } replyTo { id } } }
+            comments { totalCount nodes { id body bodyHTML author { id login email avatarUrl url ... on User { name } } createdAt updatedAt url reactions { totalCount } replyTo { id } } }
           }
         }
       }
@@ -395,7 +395,7 @@ export class GitHubService {
             id
             body
             bodyHTML
-            author { id login name email avatarUrl url }
+            author { id login email avatarUrl url ... on User { name } }
             createdAt
             updatedAt
             url
@@ -422,7 +422,7 @@ export class GitHubService {
             id
             body
             bodyHTML
-            author { id login name email avatarUrl url }
+            author { id login email avatarUrl url ... on User { name } }
             createdAt
             updatedAt
             url
@@ -474,7 +474,7 @@ export class GitHubService {
     const hasCategory = !!categoryId && categoryId.startsWith('DIC_');
 
     const query = `
-      query($owner: String!, $repo: String!, $first: Int!, $after: String, $categoryId: ID, $search: String) {
+      query($owner: String!, $repo: String!, $first: Int!, $after: String, $categoryId: ID) {
         repository(owner: $owner, name: $repo) {
           discussions(first: $first, after: $after, categoryId: $categoryId, orderBy: { field: UPDATED_AT, direction: DESC }) {
             totalCount
@@ -488,7 +488,7 @@ export class GitHubService {
               updatedAt
               closed
               category { id name emoji }
-              author { login name avatarUrl url }
+              author { login avatarUrl url ... on User { name } }
               comments { totalCount }
             }
           }
@@ -510,7 +510,6 @@ export class GitHubService {
       first,
       after: opts.after ?? null,
       categoryId: hasCategory ? categoryId : null,
-      search: opts.search ?? null,
     });
 
     let nodes = data.repository.discussions.nodes;
@@ -540,7 +539,7 @@ export class GitHubService {
             updatedAt
             closed
             category { id name emoji }
-            author { login name avatarUrl url }
+            author { login avatarUrl url ... on User { name } }
             comments(first: 100) {
               totalCount
               nodes {
@@ -551,7 +550,7 @@ export class GitHubService {
                 updatedAt
                 url
                 isMinimized
-                author { login name avatarUrl url }
+                author { login avatarUrl url ... on User { name } }
                 reactions { totalCount }
                 replyTo { id }
                 replies(first: 100) {
@@ -564,7 +563,7 @@ export class GitHubService {
                     updatedAt
                     url
                     isMinimized
-                    author { login name avatarUrl url }
+                    author { login avatarUrl url ... on User { name } }
                     reactions { totalCount }
                     replyTo { id }
                   }
@@ -615,6 +614,35 @@ export class GitHubService {
   }
 
   // 定时任务：同步所有已发布文章的评论
+  /** 获取仓库的 Discussion 分类列表 */
+  async getDiscussionCategories() {
+    const query = `
+      query($owner: String!, $repo: String!) {
+        repository(owner: $owner, name: $repo) {
+          discussionCategories(first: 20) {
+            nodes {
+              id
+              name
+              emoji
+              isAnswerable
+            }
+          }
+        }
+      }
+    `;
+    const data = await this.octokit.graphql<{
+      repository: {
+        discussionCategories: {
+          nodes: Array<{ id: string; name: string; emoji: string; isAnswerable: boolean }>;
+        };
+      };
+    }>(query, {
+      owner: this.env.GITHUB_REPO_OWNER,
+      repo: this.env.GITHUB_REPO_NAME,
+    });
+    return data.repository.discussionCategories.nodes;
+  }
+
   async syncAllPublishedArticlesComments(): Promise<void> {
     const articles = await this.repos.articles.list({ status: 'published', pageSize: 100 });
 

@@ -66,6 +66,9 @@ export function ArticleEditorPage() {
     }
   }, [title, isEdit, slug]);
 
+  /** Base64 编码，避免中文在请求体中被 Cloudflare 边缘网络破坏 */
+  const encode = (str: string) => btoa(unescape(encodeURIComponent(str)));
+
   const onSubmit = async (e: FormEvent, targetStatus: 'draft' | 'published') => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) { alert('标题和内容不能为空'); return; }
@@ -73,7 +76,19 @@ export function ArticleEditorPage() {
 
     setSaving(true);
     try {
-      const body = { title, slug: slug || undefined, excerpt: excerpt || undefined, content, coverImage: coverImage || undefined, status: targetStatus, visibility, password: visibility === 'password' ? password : undefined, tags: tags.split(',').map(t => t.trim()).filter(Boolean) };
+      const encodedTags = tags.split(',').map(t => t.trim()).filter(Boolean).map(encode);
+      const body = { 
+        title: encode(title), 
+        slug: slug || undefined, 
+        excerpt: excerpt ? encode(excerpt) : undefined, 
+        content: encode(content), 
+        coverImage: coverImage ? encode(coverImage) : undefined, 
+        status: targetStatus, 
+        visibility, 
+        password: visibility === 'password' ? password : undefined, 
+        tags: encodedTags,
+        _encoded: true 
+      };
       if (isEdit) await api.put(`/articles/${id}`, body); else await api.post('/articles', body);
       navigate('/articles');
     } catch (err) { alert(err instanceof Error ? err.message : '保存失败'); }
