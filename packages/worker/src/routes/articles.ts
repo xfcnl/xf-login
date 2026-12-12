@@ -10,13 +10,13 @@ const articles = new Hono<{ Bindings: CloudflareBindings }>();
 // 验证模式
 const createArticleSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(200, '标题过长'),
-  slug: z.string().max(100, 'Slug 过长').regex(/^[a-z0-9-]+$/, 'Slug 只能包含小写字母、数字和连字符').optional(),
+  slug: z.string().max(100, 'Slug 过长').regex(/^[a-z0-9-]+$/, 'Slug 只能包含小写字母、数字和连字符').optional().or(z.literal('')),
   excerpt: z.string().max(500, '摘要过长').optional(),
   content: z.string().min(1, '内容不能为空'),
   coverImage: z.string().url('封面图必须是有效 URL').optional().or(z.literal('')),
   status: z.enum(['draft', 'published']).default('draft'),
   visibility: z.enum(['public', 'private', 'password']).default('public'),
-  password: z.string().min(4, '密码至少 4 位').max(50, '密码过长').optional(),
+  password: z.string().min(4, '密码至少 4 位').max(50, '密码过长').optional().or(z.literal('')),
   tags: z.array(z.string().min(1).max(30)).max(10, '最多 10 个标签').optional(),
 });
 
@@ -34,10 +34,45 @@ const querySchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
 
+// Base64 解码辅助函数
+const decodeIfEncoded = (data: Record<string, unknown>): Record<string, unknown> => {
+  if (!data._encoded) return data;
+  const decode = (str: string) => decodeURIComponent(escape(atob(str)));
+  const fieldsToDecode = ['title', 'content', 'excerpt', 'coverImage'];
+  const result = { ...data };
+  for (const field of fieldsToDecode) {
+    if (typeof result[field] === 'string') {
+      try {
+        result[field] = decode(result[field] as string);
+      } catch {
+        // 解码失败保留原值
+      }
+    }
+  }
+  // 解码 tags 数组
+  if (Array.isArray(result.tags)) {
+    result.tags = result.tags.map((tag: unknown) => {
+      if (typeof tag === 'string') {
+        try {
+          return decode(tag);
+        } catch {
+          return tag;
+        }
+      }
+      return tag;
+    });
+  }
+  delete result._encoded;
+  return result;
+};
+
 // 创建文章（需要登录）
-articles.post('/', requireAuth, zValidator('json', createArticleSchema), async (c) => {
+articles.post('/', requireAuth, requireAdmin, async (c) => {
   const auth = c.get('auth');
-  const data = c.req.valid('json');
+  const rawData = await c.req.json();
+  const data = decodeIfEncoded(rawData);
+  // 验证
+  const validated = createArticleSchema.parse(data);
   const articleService = createArticleService(c.env);
 
   try {
@@ -163,14 +198,16 @@ articles.get('/:id', optionalAuthMiddleware, async (c) => {
 });
 
 // 更新文章
-articles.put('/:id', requireAuth, zValidator('json', updateArticleSchema), async (c) => {
+articles.put('/:id', requireAuth, requireAdmin, async (c) => {
   const auth = c.get('auth');
   const id = c.req.param('id');
-  const data = c.req.valid('json');
+  const rawData = await c.req.json();
+  const data = decodeIfEncoded(rawData);
+  const validated = updateArticleSchema.parse(data);
   const articleService = createArticleService(c.env);
 
   try {
-    const article = await articleService.updateArticle(id, auth.user!.id, data);
+    const article = await articleService.updateArticle(id, auth.user!.id, auth.user!.role, data);
     if (!article) {
       return c.json<ApiResponse>({ success: false, error: { code: 'NOT_FOUND', message: '文章不存在' } }, 404);
     }
@@ -191,7 +228,7 @@ articles.delete('/:id', requireAuth, async (c) => {
   const articleService = createArticleService(c.env);
 
   try {
-    const success = await articleService.deleteArticle(id, auth.user!.id);
+    const success = await articleService.deleteArticle(id, auth.user!.id, auth.user!.role);
     if (!success) {
       return c.json<ApiResponse>({ success: false, error: { code: 'NOT_FOUND', message: '文章不存在' } }, 404);
     }

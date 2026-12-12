@@ -87,12 +87,12 @@ export class ArticleService {
   }
 
   // 更新文章
-  async updateArticle(id: string, authorId: string, data: UpdateArticleForm): Promise<Article | null> {
+  async updateArticle(id: string, userId: string, userRole: string, data: UpdateArticleForm): Promise<Article | null> {
     const article = await this.repos.articles.findById(id);
     if (!article) return null;
 
-    // 权限检查
-    if (article.author_id !== authorId) {
+    // 权限检查：管理员可以更新任何文章，普通用户只能更新自己的文章
+    if (article.author_id !== userId && userRole !== 'admin') {
       throw new Error('FORBIDDEN');
     }
 
@@ -150,11 +150,12 @@ export class ArticleService {
   }
 
   // 删除文章
-  async deleteArticle(id: string, authorId: string): Promise<boolean> {
+  async deleteArticle(id: string, userId: string, userRole?: string): Promise<boolean> {
     const article = await this.repos.articles.findById(id);
     if (!article) return false;
 
-    if (article.author_id !== authorId) {
+    // 管理员可以删除任何文章，普通用户只能删除自己的文章
+    if (article.author_id !== userId && userRole !== 'admin') {
       throw new Error('FORBIDDEN');
     }
 
@@ -195,12 +196,14 @@ export class ArticleService {
 
   // 生成 slug
   private generateSlug(title: string): string {
-    return title
+    const slug = title
       .toLowerCase()
       .replace(/[^\w\s-]/g, '')
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
       .trim();
+    // 如果标题全是中文/特殊字符导致 slug 为空，生成随机 slug
+    return slug || `article-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
   // 确保 slug 唯一
@@ -244,6 +247,10 @@ export class ArticleService {
   }
 
   private async ensureUniqueTagSlug(slug: string): Promise<string> {
+    // 如果 slug 为空（如纯中文标签），生成随机 slug
+    if (!slug) {
+      slug = `tag-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
     let uniqueSlug = slug;
     let counter = 1;
 
