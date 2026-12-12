@@ -5,7 +5,22 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/AuthProvider';
 import { api } from '@/lib/api';
 import type { Article } from '@/types';
-import { FileText, MessageSquare, Users, Plus, Eye, Edit2, Loader2 } from 'lucide-react';
+import { FileText, MessageSquare, Users, Plus, Eye, Edit2, Loader2, Calendar } from 'lucide-react';
+
+const BLOG_URL = import.meta.env.PUBLIC_BLOG_URL || 'https://xfchannel.top';
+const BLOG_CATEGORY = import.meta.env.PUBLIC_BLOG_CATEGORY || 'tech';
+
+function formatDate(timestamp: number | null | undefined): string {
+  if (!timestamp) return '—';
+  return new Date(timestamp).toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -77,11 +92,21 @@ export function DashboardPage() {
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs ${
                       article.status === 'published' ? 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                     }`}>{article.status === 'published' ? '已发布' : '草稿'}</span>
-                    <span>{new Date(article.created_at).toLocaleDateString('zh-CN')}</span>
+                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{article.status === 'published' && article.published_at ? formatDate(article.published_at) : formatDate(article.created_at)}</span>
                   </div>
                 </div>
                 <div className="flex gap-1">
-                  {article.status === 'published' && <a href={`https://xfchannel.top/tech/${article.slug}/`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="查看"><Eye className="w-4 h-4" /></a>}
+                  {article.status === 'published' && (
+                    <a
+                      href={`${BLOG_URL}/${BLOG_CATEGORY}/${article.slug}/`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500"
+                      title="查看"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </a>
+                  )}
                   <Link to={`/articles/${article.id}/edit`} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="编辑"><Edit2 className="w-4 h-4" /></Link>
                 </div>
               </div>

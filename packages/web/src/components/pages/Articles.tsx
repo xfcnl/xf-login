@@ -5,7 +5,22 @@ import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import type { Article } from '@/types';
 import { useAuthStore } from '@/stores/auth';
-import { Plus, Search, Trash2, Edit2, Eye, Loader2 } from 'lucide-react';
+import { Plus, Search, Trash2, Edit2, Eye, Loader2, Calendar } from 'lucide-react';
+
+const BLOG_URL = import.meta.env.PUBLIC_BLOG_URL || 'https://xfchannel.top';
+const BLOG_CATEGORY = import.meta.env.PUBLIC_BLOG_CATEGORY || 'tech';
+
+function formatDate(timestamp: number | null | undefined): string {
+  if (!timestamp) return '—';
+  return new Date(timestamp).toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
 
 export function ArticlesPage() {
   const { user } = useAuthStore();
@@ -74,12 +89,27 @@ export function ArticlesPage() {
                     <h3 className="font-semibold text-base truncate">{article.title}</h3>
                     {article.excerpt && <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">{article.excerpt}</p>}
                     <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                      <span>{new Date(article.created_at).toLocaleString('zh-CN')}</span>
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {article.status === 'published' && article.published_at
+                          ? formatDate(article.published_at)
+                          : formatDate(article.created_at)}
+                      </span>
                       {article.tags && article.tags.length > 0 && <div className="flex gap-1">{article.tags.slice(0, 3).map(tag => <span key={tag.id} className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: `${tag.color}20`, color: tag.color }}>{tag.name}</span>)}</div>}
                     </div>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
-                    {article.status === 'published' && <a href={`https://xfchannel.top/tech/${article.slug}/`} target="_blank" rel="noopener noreferrer" className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="查看"><Eye className="w-4 h-4" /></a>}
+                    {article.status === 'published' && (
+                      <a
+                        href={`${BLOG_URL}/${BLOG_CATEGORY}/${article.slug}/`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500"
+                        title="查看"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </a>
+                    )}
                     {user && (user.id === article.author_id || user.role === 'admin') && (
                       <>
                         <Link to={`/articles/${article.id}/edit`} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500" title="编辑"><Edit2 className="w-4 h-4" /></Link>
