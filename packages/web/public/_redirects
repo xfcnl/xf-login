@@ -1,1 +1,6 @@
+# API 代理到 Worker
+/api/*  https://api.xfchannel.top/api/:splat  200
+
+# SPA 回退
 /*    /index.html   200
+ 
