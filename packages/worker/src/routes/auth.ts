@@ -371,8 +371,6 @@ auth.get('/github/callback', async (c) => {
     const clientId = c.env.GITHUB_CLIENT_ID!;
     const clientSecret = c.env.GITHUB_CLIENT_SECRET!;
     
-    console.log('[GitHub OAuth] Starting token exchange', { code: code?.slice(0, 10) });
-
     // 交换 access token
     const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
@@ -381,15 +379,12 @@ auth.get('/github/callback', async (c) => {
     });
 
     const tokenText = await tokenResponse.text();
-    console.log('[GitHub OAuth] Raw token response:', tokenText.slice(0, 1000));
     let tokenData;
     try {
       tokenData = JSON.parse(tokenText) as { access_token?: string; scope?: string; error?: string; error_description?: string };
-    } catch (e) {
-      console.error('[GitHub OAuth] Failed to parse token response:', e);
-      throw new Error('Invalid token response from GitHub: ' + tokenText.slice(0, 200));
+    } catch {
+      throw new Error('Invalid token response from GitHub');
     }
-    console.log('[GitHub OAuth] Token response', { error: tokenData.error, hasToken: !!tokenData.access_token, scope: tokenData.scope, tokenLength: tokenData.access_token?.length });
     if (tokenData.error) throw new Error(tokenData.error_description);
 
     const accessToken = tokenData.access_token!;
@@ -399,27 +394,11 @@ auth.get('/github/callback', async (c) => {
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'xf-login' },
     });
     const userText = await userResponse.text();
-    console.log('[GitHub OAuth] Raw user response:', userText.slice(0, 500));
     let githubUser;
     try {
       githubUser = JSON.parse(userText) as { id: number; login: string; name?: string; avatar_url?: string };
-    } catch (e) {
-      console.error('[GitHub OAuth] Failed to parse user response:', e);
-      throw new Error('Invalid user response from GitHub: ' + userText.slice(0, 200));
-    }
-    console.log('[GitHub OAuth] Got user', { id: githubUser.id, login: githubUser.login });
-    // Test the access token with a simple API call
-    try {
-      const testRes = await fetch('https://api.github.com/user', {
-        headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/vnd.github+json', 'User-Agent': 'xf-login' },
-      });
-      console.log('[GitHub OAuth] User API test status:', testRes.status);
-      if (!testRes.ok) {
-        const errText = await testRes.text();
-        console.log('[GitHub OAuth] User API error response:', errText.slice(0, 500));
-      }
-    } catch (e) {
-      console.log('[GitHub OAuth] User API test failed:', e);
+    } catch {
+      throw new Error('Invalid user response from GitHub');
     }
 
     // ========== 仓库授权回流（不新建会话，只保存令牌） ==========

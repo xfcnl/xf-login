@@ -10,7 +10,7 @@ const articles = new Hono<{ Bindings: CloudflareBindings }>();
 // 验证模式
 const createArticleSchema = z.object({
   title: z.string().min(1, '标题不能为空').max(200, '标题过长'),
-  slug: z.string().max(100, 'Slug 过长').regex(/^[a-z0-9-]+$/, 'Slug 只能包含小写字母、数字和连字符').optional().or(z.literal('')),
+  slug: z.string().max(100, 'Slug 过长').regex(/^[\p{Script=Han}a-z0-9-]+$/u, 'Slug 只能包含汉字、小写英文字母、数字和连字符').optional().or(z.literal('')),
   excerpt: z.string().max(500, '摘要过长').optional(),
   content: z.string().min(1, '内容不能为空'),
   coverImage: z.string().url('封面图必须是有效 URL').optional().or(z.literal('')),

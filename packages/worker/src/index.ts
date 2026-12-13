@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { logger } from 'hono/logger';
+import { ZodError } from 'zod';
 import { prettyJSON } from 'hono/pretty-json';
 import { secureHeaders } from 'hono/secure-headers';
 import { HTTPException } from 'hono/http-exception';
@@ -18,7 +18,11 @@ import type { CloudflareBindings, ApiResponse } from './types';
 const app = new Hono<{ Bindings: CloudflareBindings }>();
 
 // ==================== 全局中间件 ====================
-app.use('*', logger());
+// 不记录查询参数，避免 OAuth 回调中的授权码进入应用日志。
+app.use('*', async (c, next) => {
+  await next();
+  console.log(`${c.req.method} ${c.req.path} ${c.res.status}`);
+});
 app.use('*', prettyJSON());
 app.use('*', secureHeaders());
 
@@ -93,6 +97,13 @@ app.notFound((c) => {
 });
 
 app.onError((err, c) => {
+  if (err instanceof ZodError && c.req.path.startsWith('/api/articles')) {
+    const issue = err.issues[0];
+    return c.json<ApiResponse>({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: issue ? `${issue.path.join('.')}: ${issue.message}` : '文章参数无效' },
+    }, 400);
+  }
   if (err instanceof HTTPException) {
     return c.json<ApiResponse>({
       success: false,
