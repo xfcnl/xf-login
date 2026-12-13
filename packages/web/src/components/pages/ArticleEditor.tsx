@@ -3,11 +3,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '@/lib/api';
-import type { Article, Tag } from '@/types';
+import { articleCategories, type Article } from '@/types';
 import { useAuthStore } from '@/stores/auth';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { Save, Eye, ArrowLeft, Loader2, Github, AlertCircle } from 'lucide-react';
+import { Save, Eye, ArrowLeft, Loader2, X, AlertCircle } from 'lucide-react';
 
 export function ArticleEditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -16,23 +16,15 @@ export function ArticleEditorPage() {
   const isEdit = !!id;
 
   const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [excerpt, setExcerpt] = useState('');
+  const [category, setCategory] = useState<Article['category']>('tech');
   const [content, setContent] = useState('');
-  const [coverImage, setCoverImage] = useState('');
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
-  const [visibility, setVisibility] = useState<'public' | 'private' | 'password'>('public');
-  const [password, setPassword] = useState('');
-  const [tags, setTags] = useState('');
-  const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
   const [preview, setPreview] = useState(false);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [forbidden, setForbidden] = useState(false);
-
-  useEffect(() => {
-    api.get('/articles/tags').then(res => { if (res.success) setAllTags((res.data as Tag[]) || []); });
-  }, []);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -46,25 +38,19 @@ export function ArticleEditorPage() {
           return;
         }
         setTitle(a.title);
-        setSlug(a.slug);
-        setExcerpt(a.excerpt || '');
+        setCategory(a.category ?? 'tech');
         setContent(a.content);
-        setCoverImage(a.cover_image || '');
         setStatus(a.status === 'published' ? 'published' : 'draft');
-        setVisibility(a.visibility);
-        setTags((a.tags || []).map(t => t.name).join(', '));
+        setTags((a.tags || []).map(t => t.name));
       } else if (res.error?.code === 'FORBIDDEN' || res.error?.code === 'NOT_FOUND') {
         setForbidden(true);
       }
     }).finally(() => setLoading(false));
   }, [id, isEdit, user]);
 
-  useEffect(() => {
-    if (!isEdit && title && !slug) {
-      const generated = title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').trim();
-      setSlug(generated);
-    }
-  }, [title, isEdit, slug]);
+  const pendingTag = tagInput.trim();
+  const nextTags = pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
+  const tagError = pendingTag.length > 30 ? '标签最多 30 个字符' : nextTags.length > 10 ? '最多 10 个标签' : '';
 
   /** Base64 编码，避免中文在请求体中被 Cloudflare 边缘网络破坏 */
   const encode = (str: string) => btoa(unescape(encodeURIComponent(str)));
@@ -72,22 +58,18 @@ export function ArticleEditorPage() {
   const onSubmit = async (e: FormEvent, targetStatus: 'draft' | 'published') => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) { alert('标题和内容不能为空'); return; }
-    if (visibility === 'password' && !password && !isEdit) { alert('请设置密码'); return; }
+    if (tagError) { alert(tagError); return; }
 
     setSaving(true);
     try {
-      const encodedTags = tags.split(',').map(t => t.trim()).filter(Boolean).map(encode);
-      const body = { 
-        title: encode(title), 
-        slug: slug || undefined, 
-        excerpt: excerpt ? encode(excerpt) : undefined, 
-        content: encode(content), 
-        coverImage: coverImage ? encode(coverImage) : undefined, 
-        status: targetStatus, 
-        visibility, 
-        password: visibility === 'password' ? password : undefined, 
-        tags: encodedTags,
-        _encoded: true 
+      const body = {
+        title: encode(title.trim()),
+        category,
+        content: encode(content),
+        status: targetStatus,
+        visibility: 'public',
+        tags: nextTags.map(encode),
+        _encoded: true
       };
       if (isEdit) await api.put(`/articles/${id}`, body); else await api.post('/articles', body);
       navigate('/articles');
@@ -129,12 +111,40 @@ export function ArticleEditorPage() {
           <input type="text" placeholder="文章标题" value={title} onChange={e => setTitle(e.target.value)} className="w-full text-3xl font-bold bg-transparent border-0 focus:outline-none placeholder-gray-400" />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
-            <div><label className="block text-xs font-medium text-gray-500 mb-1">URL Slug</label><input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="my-article" className="w-full px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /></div>
-            <div><label className="block text-xs font-medium text-gray-500 mb-1">封面图 URL</label><input type="url" value={coverImage} onChange={e => setCoverImage(e.target.value)} placeholder="https://…" className="w-full px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /></div>
-            <div><label className="block text-xs font-medium text-gray-500 mb-1">可见性</label><select value={visibility} onChange={e => setVisibility(e.target.value as typeof visibility)} className="w-full px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800"><option value="public">公开</option><option value="private">私密</option><option value="password">密码保护</option></select></div>
-            <div><label className="block text-xs font-medium text-gray-500 mb-1">标签（逗号分隔）</label><input type="text" value={tags} onChange={e => setTags(e.target.value)} placeholder="技术, 随笔, 教程" list="tag-suggestions" className="w-full px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /><datalist id="tag-suggestions">{allTags.map(t => <option key={t.id} value={t.name} />)}</datalist></div>
-            {visibility === 'password' && <div className="md:col-span-2"><label className="block text-xs font-medium text-gray-500 mb-1">访问密码</label><input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={isEdit ? '留空表示不修改' : '设置密码'} className="w-full px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /></div>}
-            <div className="md:col-span-2"><label className="block text-xs font-medium text-gray-500 mb-1">摘要（可选，留空自动生成）</label><textarea value={excerpt} onChange={e => setExcerpt(e.target.value)} rows={2} placeholder="一句话简介" className="w-full px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /></div>
+            <fieldset>
+              <legend className="text-xs font-medium text-gray-500 mb-2">分类</legend>
+              <div className="flex gap-2">
+                {articleCategories.map(name => (
+                  <label key={name} className="cursor-pointer">
+                    <input className="sr-only peer" type="radio" name="category" checked={category === name} onChange={() => setCategory(name)} />
+                    <span className="block rounded-lg px-4 py-2 text-sm bg-gray-100 dark:bg-gray-800 peer-checked:bg-brand-600 dark:peer-checked:bg-brand-600 peer-checked:text-white peer-focus-visible:ring-2 ring-brand-400">{name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="min-w-0">
+              <label htmlFor="article-tags" className="block text-xs font-medium text-gray-500 mb-2">标签（{tags.length}/10）</label>
+              <div className="flex flex-wrap items-center gap-1.5 p-1.5 border border-gray-300 dark:border-gray-700 rounded-lg focus-within:ring-2 focus-within:ring-brand-500">
+                {tags.map(tag => (
+                  <span key={tag} className="inline-flex items-center gap-1 rounded-md bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 px-2 py-1 text-sm break-all">
+                    {tag}
+                    <button type="button" aria-label={`删除标签 ${tag}`} onClick={() => setTags(tags.filter(t => t !== tag))} className="hover:text-red-500"><X size={14} /></button>
+                  </span>
+                ))}
+                <input id="article-tags" className="flex-1 min-w-32 px-1 py-1 text-sm bg-transparent outline-none" placeholder="输入标签，回车添加" value={tagInput} onChange={e => setTagInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (!tagError) { setTags(nextTags); setTagInput(''); }
+                    } else if (e.key === 'Backspace' && !tagInput && !e.repeat) {
+                      e.preventDefault();
+                      setTags(tags.slice(0, -1));
+                    }
+                  }} />
+              </div>
+              {tagError && <p role="alert" className="text-xs text-red-500 mt-1">{tagError}</p>}
+            </div>
           </div>
 
           {preview ? (

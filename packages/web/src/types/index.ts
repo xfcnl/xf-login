@@ -13,7 +13,10 @@ export interface User {
   createdAt: number;
 }
 
+export const articleCategories = ['tech', 'life', 'note'] as const;
+
 export interface Article {
+  category: typeof articleCategories[number];
   id: string;
   slug: string;
   title: string;

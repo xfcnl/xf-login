@@ -1,3 +1,4 @@
+import { postDate } from '../utils/post';
 import { Octokit } from 'octokit';
 import type { CloudflareBindings, GitHubUser, GitHubFile, GitHubDiscussion, GitHubDiscussionComment, GitHubDiscussionSummary, Article, Comment, Tag } from '../types';
 import { createRepositories, Repositories } from '../db/repositories';
@@ -95,35 +96,24 @@ export class GitHubService {
     return { sha: result.sha, path };
   }
 
-  // 构造 Hexo 文章路径 source/_posts/YYYY-MM-DD-slug.md
   private buildHexoPath(article: Article): string {
-    const ts = article.published_at || article.created_at;
-    const d = new Date(ts);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    // 中文 slug 对文件名不友好，这里用 slug（要求 slug 为 ASCII）
-    return `source/_posts/${y}-${m}-${day}-${article.slug}.md`;
+    return `source/_posts/${article.slug}.md`;
   }
 
   // 生成 Hexo Front Matter
   private generateHexoFrontMatter(article: Article & { tags: Tag[] }): string {
     const ts = article.published_at || article.created_at;
-    const dateStr = new Date(ts).toISOString().slice(0, 10);
-    // Hexo 默认分类（标签既当 tag 也作为 categories）
-    const categories = ['tech'];
-    const tags = article.tags.map(t => `"${t.name.replace(/"/g, '\\"')}"`);
+    const dateStr = postDate(ts);
+    const tags = article.tags.map(t => JSON.stringify(t.name));
 
     const lines = [
       '---',
       'layout: post',
       `title: "${article.title.replace(/"/g, '\\"')}"`,
       `date: ${dateStr}`,
-      `categories: [${categories.join(', ')}]`,
+      `categories: [${article.category}]`,
       `tags: [${tags.join(', ')}]`,
     ];
-    if (article.cover_image) lines.push(`cover: "${article.cover_image}"`);
-    if (article.excerpt) lines.push(`excerpt: "${article.excerpt.replace(/"/g, '\\"')}"`);
     // 记录 xf-login 文章 ID，方便回调
     lines.push(`xf_login_id: "${article.id}"`);
     lines.push('---');
@@ -190,11 +180,12 @@ export class GitHubService {
 
         // 从文件名提取 slug: YYYY-MM-DD-slug.md
         const filename = file.path!.split('/').pop()!;
-        const slugFromName = filename.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/\.md$/, '');
-        const slug = (fm['slug'] as string) || slugFromName;
-
-        // 如果已存在（按 slug），跳过
-        const existing = await this.repos.articles.findBySlug(slug);
+        const slug = filename.replace(/\.md$/, '');
+        const categories = fm['categories'];
+        const rawCategory = Array.isArray(categories) ? categories[0] : categories;
+        const category = rawCategory === 'life' || rawCategory === 'note' ? rawCategory : 'tech';
+        // 旧导入器去掉过日期，优先匹配文件路径以避免重复导入。
+        const existing = await this.repos.articles.findByPath(file.path!) ?? await this.repos.articles.findBySlug(slug);
         if (existing) { skipped++; continue; }
 
         const title = (fm['title'] as string) || slug;
@@ -205,6 +196,7 @@ export class GitHubService {
 
         const article = await this.repos.articles.create({
           slug,
+          category,
           title,
           excerpt,
           content: body.trim(),

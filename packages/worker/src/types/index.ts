@@ -64,6 +64,7 @@ export interface Session {
 }
 
 export interface Article {
+  category: 'tech' | 'life' | 'note';
   id: string;
   slug: string;
   title: string;
@@ -301,7 +302,7 @@ export interface LoginForm {
 
 export interface CreateArticleForm {
   title: string;
-  slug?: string;
+  category?: Article['category'];
   excerpt?: string;
   content: string;
   coverImage?: string;

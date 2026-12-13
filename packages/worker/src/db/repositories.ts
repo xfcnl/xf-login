@@ -188,20 +188,23 @@ export class ArticleRepository {
     const id = genId('art_');
     const ts = now();
     await execute(this.db, `
-      INSERT INTO articles (id, slug, title, excerpt, content, content_html, cover_image, status, visibility, password_hash, author_id, github_file_path, github_sha, published_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [id, a.slug, a.title, a.excerpt, a.content, a.content_html, a.cover_image, a.status, a.visibility, a.password_hash, a.author_id, a.github_file_path, a.github_sha, a.published_at, ts, ts]);
+      INSERT INTO articles (id, slug, category, title, excerpt, content, content_html, cover_image, status, visibility, password_hash, author_id, github_file_path, github_sha, published_at, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [id, a.slug, a.category, a.title, a.excerpt, a.content, a.content_html, a.cover_image, a.status, a.visibility, a.password_hash, a.author_id, a.github_file_path, a.github_sha, a.published_at, ts, ts]);
     return (await this.findById(id))!;
   }
   async findById(id: string): Promise<Article | null> {
     return queryOne<Article>(this.db, 'SELECT * FROM articles WHERE id = ?', [id]);
+  }
+  async findByPath(path: string): Promise<Article | null> {
+    return queryOne<Article>(this.db, 'SELECT * FROM articles WHERE github_file_path = ?', [path]);
   }
   async findBySlug(slug: string): Promise<Article | null> {
     return queryOne<Article>(this.db, 'SELECT * FROM articles WHERE slug = ?', [slug]);
   }
   async update(id: string, data: Record<string, unknown>): Promise<Article | null> {
     const { fields, values } = buildUpdate(data, [
-      'slug', 'title', 'excerpt', 'content', 'content_html', 'cover_image',
+      'slug', 'category', 'title', 'excerpt', 'content', 'content_html', 'cover_image',
       'status', 'visibility', 'password_hash', 'github_file_path', 'github_sha', 'published_at',
     ]);
     if (fields.length === 0) return this.findById(id);

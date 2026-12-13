@@ -1,4 +1,5 @@
 import { marked } from 'marked';
+import { postSlug } from '../utils/post';
 import { sanitizeHtml } from '../utils/sanitize';
 import { hashPassword as hashPasswordUtil, verifyPassword as verifyPasswordUtil } from '../utils/password';
 import type { CloudflareBindings, Article, Tag, CreateArticleForm, UpdateArticleForm, ArticleQueryParams, PaginatedResult } from '../types';
@@ -19,7 +20,8 @@ export class ArticleService {
   // 创建文章
   async createArticle(authorId: string, data: CreateArticleForm): Promise<Article> {
     // 生成 slug
-    const slug = data.slug || this.generateSlug(data.title);
+    const timestamp = now();
+    const slug = postSlug(data.title, timestamp);
     const uniqueSlug = await this.ensureUniqueSlug(slug);
 
     // 处理标签
@@ -36,8 +38,9 @@ export class ArticleService {
 
     const article = await this.repos.articles.create({
       slug: uniqueSlug,
+      category: data.category ?? 'tech',
       title: data.title,
-      excerpt: data.excerpt || this.generateExcerpt(data.content),
+      excerpt: data.excerpt ?? null,
       content: data.content,
       content_html: contentHtml,
       cover_image: data.coverImage || null,
@@ -47,7 +50,7 @@ export class ArticleService {
       author_id: authorId,
       github_file_path: null,
       github_sha: null,
-      published_at: data.status === 'published' ? now() : null,
+      published_at: data.status === 'published' ? timestamp : null,
     });
 
     // 关联标签
@@ -103,7 +106,6 @@ export class ArticleService {
     if (data.content !== undefined) {
       updateData.content = data.content;
       updateData.content_html = this.renderMarkdown(data.content);
-      if (!data.excerpt) updateData.excerpt = this.generateExcerpt(data.content);
     }
     if (data.coverImage !== undefined) updateData.cover_image = data.coverImage;
     if (data.status !== undefined) updateData.status = data.status;
@@ -116,10 +118,15 @@ export class ArticleService {
       updateData.password_hash = null;
     }
 
-    // 处理 slug 变更
-    if (data.slug !== undefined && data.slug !== article.slug) {
-      const uniqueSlug = await this.ensureUniqueSlug(data.slug, id);
-      updateData.slug = uniqueSlug;
+    if (data.category !== undefined) updateData.category = data.category;
+    // 仅首次发布之前跟随标题变化，避免修改已发布文章的永久链接。
+    if (!article.published_at && !article.github_file_path) {
+      const publishing = data.status === 'published';
+      const timestamp = publishing ? now() : article.created_at;
+      if (publishing) updateData.published_at = timestamp;
+      if (publishing || data.title !== undefined) {
+        updateData.slug = await this.ensureUniqueSlug(postSlug(data.title ?? article.title, timestamp), id);
+      }
     }
 
     // 处理标签
@@ -213,7 +220,8 @@ export class ArticleService {
 
     while (true) {
       const existing = await this.repos.articles.findBySlug(uniqueSlug);
-      if (!existing || existing.id === excludeId) break;
+      const file = await this.repos.articles.findByPath(`source/_posts/${uniqueSlug}.md`);
+      if ((!existing || existing.id === excludeId) && (!file || file.id === excludeId)) break;
       uniqueSlug = `${slug}-${counter}`;
       counter++;
     }
@@ -268,23 +276,6 @@ export class ArticleService {
       '#06b6d4', '#ef4444', '#84cc16', '#f97316', '#6366f1',
     ];
     return colors[Math.floor(Math.random() * colors.length)] ?? '#6366f1';
-  }
-
-  // 生成摘要
-  private generateExcerpt(content: string, maxLength = 200): string {
-    // 移除 Markdown 语法
-    const plainText = content
-      .replace(/#{1,6}\s/g, '')
-      .replace(/\*\*/g, '')
-      .replace(/\*/g, '')
-      .replace(/`[^`]+`/g, '')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/!\[([^\]]*)\]\([^)]+\)/g, '')
-      .replace(/\n+/g, ' ')
-      .trim();
-
-    if (plainText.length <= maxLength) return plainText;
-    return plainText.slice(0, maxLength).trim() + '...';
   }
 
   // 渲染 Markdown 为 HTML

@@ -98,7 +98,7 @@ export function DashboardPage() {
                 <div className="flex gap-1">
                   {article.status === 'published' && (
                     <a
-                      href={`${BLOG_URL}/${BLOG_CATEGORY}/${article.slug}/`}
+                      href={`${BLOG_URL}/${article.category || BLOG_CATEGORY}/${encodeURIComponent(article.github_file_path?.split('/').pop()?.replace(/\.md$/, '') || article.slug)}/`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500"
