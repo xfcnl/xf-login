@@ -171,8 +171,8 @@ export function Layout() {
         </div>
       </aside>
 
-      {/* 移动端顶部导航栏 - 汉堡菜单 */}
-      {isMobile && (
+      {/* 移动端顶部导航栏 - 汉堡菜单（抽屉打开时隐藏，避免标题重复） */}
+      {isMobile && !sidebarOpen && (
         <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-40 flex items-center px-3 safe-top">
           <button
             onClick={() => setSidebarOpen(true)}
