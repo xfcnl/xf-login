@@ -100,8 +100,8 @@ export function ArticleEditorPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setPreview(p => !p)} className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 ${preview ? 'bg-brand-50 dark:bg-brand-950 text-brand-600' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}><Eye className="w-4 h-4" /> 预览</button>
-          <button onClick={(e) => onSubmit(e as unknown as FormEvent, 'draft')} disabled={saving} className="px-4 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 whitespace-nowrap">存草稿</button>
-          <button onClick={(e) => onSubmit(e as unknown as FormEvent, 'published')} disabled={saving} className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm flex items-center gap-1 disabled:opacity-50 whitespace-nowrap">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {status === 'published' ? '更新' : '发布'}</button>
+          <button type="button" onClick={(e) => onSubmit(e as unknown as FormEvent, 'draft')} disabled={saving} className="px-4 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 whitespace-nowrap">存草稿</button>
+          <button type="button" onClick={(e) => onSubmit(e as unknown as FormEvent, 'published')} disabled={saving} className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm flex items-center gap-1 disabled:opacity-50 whitespace-nowrap">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {status === 'published' ? '更新' : '发布'}</button>
         </div>
       </div>
 
@@ -130,17 +130,21 @@ export function ArticleEditorPage() {
                     <button type="button" aria-label={`删除标签 ${tag}`} onClick={() => setTags(tags.filter(t => t !== tag))} className="hover:text-red-500"><X size={14} /></button>
                   </span>
                 ))}
-                <input id="article-tags" className="flex-1 min-w-[120px] px-1 py-1 text-sm bg-transparent outline-none" placeholder="输入标签，回车添加" value={tagInput} onChange={e => setTagInput(e.target.value)}
+                <input id="article-tags" type="text" className="flex-1 min-w-[120px] px-1 py-1 text-sm bg-transparent outline-none" placeholder="输入标签，回车添加" value={tagInput} onChange={e => setTagInput(e.target.value)}
                   onKeyDown={e => {
                     if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                     if (e.key === 'Enter') {
                       e.preventDefault();
+                      e.stopPropagation();
                       if (!tagError) { setTags(nextTags); setTagInput(''); }
                     } else if (e.key === 'Backspace' && !tagInput && !e.repeat) {
                       e.preventDefault();
+                      e.stopPropagation();
                       setTags(tags.slice(0, -1));
                     }
-                  }} />
+                  }}
+                  enterKeyHint="done"
+                  inputMode="text" />
               </div>
               {tagError && <p role="alert" className="text-xs text-red-500 mt-1">{tagError}</p>}
             </div>
