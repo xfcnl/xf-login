@@ -79,9 +79,9 @@ export function Layout() {
 
       {/* 侧边栏 */}
       <aside
-        className={`w-60 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-transform duration-300 ease-in-out z-50 $
-          isMobile ? 'fixed inset-y-0 left-0 transform ' + (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'flex-shrink-0'
-        }`}
+        className={`w-60 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-transform duration-300 ease-in-out z-50 ${isMobile
+          ? 'fixed inset-y-0 left-0 transform ' + (sidebarOpen ? 'translate-x-0' : '-translate-x-full')
+          : 'flex-shrink-0'}`}
         aria-label="侧边栏导航"
       >
         {/* 移动端顶部关闭按钮 */}
