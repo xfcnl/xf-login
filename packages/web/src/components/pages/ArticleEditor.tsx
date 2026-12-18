@@ -31,7 +31,6 @@ export function ArticleEditorPage() {
     api.get(`/articles/${id}`).then(res => {
       if (res.success && res.data) {
         const a = res.data as Article;
-        // 权限检查：只能编辑自己的文章（管理员除外）
         if (!user || (user.id !== a.author_id && user.role !== 'admin')) {
           setForbidden(true);
           setLoading(false);
@@ -79,11 +78,11 @@ export function ArticleEditorPage() {
 
   const renderedPreview = preview ? DOMPurify.sanitize(marked.parse(content, { async: false }) as string) : '';
 
-  if (loading) return <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>;
+  if (loading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>;
 
   if (forbidden) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-12 text-center">
+      <div className="h-full flex flex-col items-center justify-center p-8 text-center">
         <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
         <h1 className="text-2xl font-bold text-red-600 dark:text-red-400 mb-2">无权访问</h1>
         <p className="text-gray-600 dark:text-gray-400 mb-6">您只能编辑自己的文章</p>
@@ -94,26 +93,26 @@ export function ArticleEditorPage() {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-3 flex items-center justify-between">
+      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/articles')} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"><ArrowLeft className="w-4 h-4" /></button>
-          <h1 className="font-semibold">{isEdit ? '编辑文章' : '新建文章'}</h1>
+          <h1 className="font-semibold text-base sm:text-lg">{isEdit ? '编辑文章' : '新建文章'}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setPreview(p => !p)} className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 ${preview ? 'bg-brand-50 dark:bg-brand-950 text-brand-600' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}><Eye className="w-4 h-4" /> 预览</button>
-          <button onClick={(e) => onSubmit(e as unknown as FormEvent, 'draft')} disabled={saving} className="px-4 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">存草稿</button>
-          <button onClick={(e) => onSubmit(e as unknown as FormEvent, 'published')} disabled={saving} className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm flex items-center gap-1 disabled:opacity-50">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {status === 'published' ? '更新' : '发布'}</button>
+          <button onClick={(e) => onSubmit(e as unknown as FormEvent, 'draft')} disabled={saving} className="px-4 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 whitespace-nowrap">存草稿</button>
+          <button onClick={(e) => onSubmit(e as unknown as FormEvent, 'published')} disabled={saving} className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm flex items-center gap-1 disabled:opacity-50 whitespace-nowrap">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {status === 'published' ? '更新' : '发布'}</button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-5xl mx-auto space-y-4">
-          <input type="text" placeholder="文章标题" value={title} onChange={e => setTitle(e.target.value)} className="w-full text-3xl font-bold bg-transparent border-0 focus:outline-none placeholder-gray-400" />
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="space-y-4">
+          <input type="text" placeholder="文章标题" value={title} onChange={e => setTitle(e.target.value)} className="w-full text-2xl sm:text-3xl font-bold bg-transparent border-0 focus:outline-none placeholder-gray-400" />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+          <div className="grid grid-cols-1 gap-4 p-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
             <fieldset>
               <legend className="text-xs font-medium text-gray-500 mb-2">分类</legend>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {articleCategories.map(name => (
                   <label key={name} className="cursor-pointer">
                     <input className="sr-only peer" type="radio" name="category" checked={category === name} onChange={() => setCategory(name)} />
@@ -131,7 +130,7 @@ export function ArticleEditorPage() {
                     <button type="button" aria-label={`删除标签 ${tag}`} onClick={() => setTags(tags.filter(t => t !== tag))} className="hover:text-red-500"><X size={14} /></button>
                   </span>
                 ))}
-                <input id="article-tags" className="flex-1 min-w-32 px-1 py-1 text-sm bg-transparent outline-none" placeholder="输入标签，回车添加" value={tagInput} onChange={e => setTagInput(e.target.value)}
+                <input id="article-tags" className="flex-1 min-w-[120px] px-1 py-1 text-sm bg-transparent outline-none" placeholder="输入标签，回车添加" value={tagInput} onChange={e => setTagInput(e.target.value)}
                   onKeyDown={e => {
                     if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                     if (e.key === 'Enter') {
@@ -148,9 +147,9 @@ export function ArticleEditorPage() {
           </div>
 
           {preview ? (
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-8 prose-custom" dangerouslySetInnerHTML={{ __html: renderedPreview }} />
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-8 prose-custom" dangerouslySetInnerHTML={{ __html: renderedPreview }} />
           ) : (
-            <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="支持 Markdown…" className="w-full min-h-[60vh] p-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 font-mono text-sm resize-y focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="支持 Markdown…" className="w-full min-h-[50vh] sm:min-h-[60vh] p-4 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 font-mono text-sm resize-y focus:outline-none focus:ring-2 focus:ring-brand-500" />
           )}
         </div>
       </div>

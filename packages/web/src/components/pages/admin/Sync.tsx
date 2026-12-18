@@ -66,12 +66,12 @@ export function AdminSyncPage() {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-2">同步管理</h1>
-      <p className="text-sm text-gray-500 mb-6">在 D1 数据库与 GitHub 仓库 / Discussions 之间同步数据</p>
+    <div className="p-4 sm:p-6">
+      <h1 className="text-xl sm:text-2xl font-bold mb-2">同步管理</h1>
+      <p className="text-sm text-gray-500 mb-4 sm:mb-6">在 D1 数据库与 GitHub 仓库 / Discussions 之间同步数据</p>
 
       {!loading && stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
           <StatCard label="文章总数" value={stats.totalArticles ?? 0} />
           <StatCard label="已同步" value={stats.syncedArticles ?? 0} good />
           <StatCard label="未同步" value={stats.unsyncedArticles ?? 0} warn={(stats.unsyncedArticles ?? 0) > 0} />
@@ -79,13 +79,13 @@ export function AdminSyncPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <ActionCard icon={Download} title="导入现有文章" desc="从 GitHub 仓库读取 source/_posts/ 下的 Hexo 文章并导入数据库（按 slug 去重）" buttonText="开始导入" busy={busy === 'import'} onClick={importPosts} />
         <ActionCard icon={Upload} title="推送文章到 GitHub" desc="把数据库中已发布的文章写回 GitHub 仓库，触发 GitHub Pages 自动部署" buttonText="推送全部" busy={busy === 'push'} onClick={syncAllArticles} />
         <ActionCard icon={RefreshCw} title="同步评论" desc="从 GitHub Discussions 拉取最新评论，同步到 D1 数据库" buttonText="同步评论" busy={busy === 'comments'} onClick={syncComments} />
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 mb-6">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5 mb-4 sm:mb-6">
         <div className="flex items-center gap-2 mb-3"><Github className="w-4 h-4" /><h2 className="font-semibold text-sm">仓库配置</h2></div>
         <dl className="grid grid-cols-2 gap-2 text-sm">
           <dt className="text-gray-500">仓库</dt><dd className="font-mono text-xs">xfcnl/xfcnl.github.io</dd>
@@ -95,7 +95,7 @@ export function AdminSyncPage() {
         </dl>
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5">
         <h2 className="font-semibold text-sm mb-3">操作日志</h2>
         {log.length === 0 ? <p className="text-sm text-gray-500">暂无操作记录</p> : (
           <div className="bg-gray-950 text-gray-300 rounded-lg p-3 font-mono text-xs max-h-64 overflow-y-auto space-y-1">
@@ -109,9 +109,9 @@ export function AdminSyncPage() {
 
 function StatCard({ label, value, good, warn }: { label: string; value: number; good?: boolean; warn?: boolean }) {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
+    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-3 sm:p-4">
       <div className="text-xs text-gray-500 mb-1">{label}</div>
-      <div className={`text-2xl font-bold ${good ? 'text-green-600 dark:text-green-400' : warn ? 'text-yellow-600 dark:text-yellow-400' : ''}`}>{value}</div>
+      <div className={`text-xl sm:text-2xl font-bold ${good ? 'text-green-600 dark:text-green-400' : warn ? 'text-yellow-600 dark:text-yellow-400' : ''}`}>{value}</div>
     </div>
   );
 }
@@ -120,7 +120,7 @@ function ActionCard({ icon: Icon, title, desc, buttonText, busy, onClick }: {
   icon: typeof Download; title: string; desc: string; buttonText: string; busy: boolean; onClick: () => void;
 }) {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 flex flex-col">
+    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-5 flex flex-col">
       <Icon className="w-5 h-5 text-brand-600 mb-2" />
       <h3 className="font-semibold text-sm mb-1">{title}</h3>
       <p className="text-xs text-gray-500 flex-1 mb-3">{desc}</p>

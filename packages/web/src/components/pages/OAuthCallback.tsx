@@ -26,5 +26,5 @@ export function OAuthCallbackPage() {
     }
   }, [searchParams, navigate, fetchMe]);
 
-  return <div className="min-h-screen flex items-center justify-center"><div className="text-center"><Loader2 className="w-10 h-10 animate-spin text-brand-500 mx-auto mb-4" /><p className="text-gray-600 dark:text-gray-400">正在完成登录…</p></div></div>;
+  return <div className="min-h-screen flex items-center justify-center px-4"><div className="text-center"><Loader2 className="w-10 h-10 animate-spin text-brand-500 mx-auto mb-4" /><p className="text-gray-600 dark:text-gray-400">正在完成登录…</p></div></div>;
 }

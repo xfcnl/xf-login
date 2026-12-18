@@ -12,6 +12,35 @@
   body {
     @apply bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased;
   }
+
+  /* 移动端优化 */
+  /* 修复 iOS Safari 100vh 问题 */
+  .h-screen { height: 100vh; height: 100dvh; }
+  .min-h-screen { min-height: 100vh; min-height: 100dvh; }
+
+  /* 防止 iOS 输入框聚焦时页面缩放 */
+  @media screen and (max-width: 767px) {
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="search"],
+    input[type="number"],
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+
+  /* 更好的触摸目标 */
+  @media (pointer: coarse) {
+    button, [role="button"], a, input, select, textarea {
+      min-height: 44px;
+    }
+  }
+
+  /* 隐藏滚动条但保持可滚动 */
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
 }
 
 @layer components {

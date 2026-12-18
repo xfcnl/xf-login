@@ -24,10 +24,10 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-brand-50 to-gray-50 dark:from-gray-950 dark:to-gray-900">
-      <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8">
+    <div className="min-h-screen flex items-center justify-center px-3 py-8 bg-gradient-to-br from-brand-50 to-gray-50 dark:from-gray-950 dark:to-gray-900">
+      <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-6 sm:p-8">
         <Link to="/login" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4"><ArrowLeft className="w-4 h-4" /> 返回登录</Link>
-        <h1 className="text-2xl font-bold mb-2">忘记密码</h1>
+        <h1 className="text-xl sm:text-2xl font-bold mb-2">忘记密码</h1>
         <p className="text-sm text-gray-500 mb-6">输入注册邮箱，我们会发送重置链接</p>
         {sent ? (
           <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300 text-sm">如果该邮箱已注册，重置邮件已发送，请查收（包括垃圾箱）。</div>

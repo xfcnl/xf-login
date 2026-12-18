@@ -4,13 +4,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import type { Session, OAuthAccount, ApiKey, User } from '@/types';
-import { Github, Mail, Key, Trash2, Plus, Copy, Check, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { Github, Mail, Key, Trash2, Plus, Copy, Check, LogOut, User as UserIcon, Shield, ChevronDown } from 'lucide-react';
 
 type Tab = 'profile' | 'security' | 'sessions' | 'oauth' | 'api-keys';
 
 export function SettingsPage() {
   const { user, setUser } = useAuthStore();
   const [tab, setTab] = useState<Tab>('profile');
+  const [mobileTabOpen, setMobileTabOpen] = useState(false);
 
   const tabs: Array<{ id: Tab; label: string; icon: typeof UserIcon }> = [
     { id: 'profile', label: '个人资料', icon: UserIcon },
@@ -21,16 +22,51 @@ export function SettingsPage() {
   ];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">账号设置</h1>
-      <div className="flex gap-6">
-        <nav className="w-48 flex-shrink-0 space-y-1">
+    <div className="p-4 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-6">
+        <h1 className="text-xl sm:text-2xl font-bold">账号设置</h1>
+        {/* 移动端标签下拉选择 */}
+        <div className="relative w-full sm:w-auto">
+          <button
+            onClick={() => setMobileTabOpen(!mobileTabOpen)}
+            className="w-full sm:w-auto flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-left"
+            aria-expanded={mobileTabOpen}
+            aria-haspopup="listbox"
+          >
+            <span className="flex items-center gap-2">
+              {(() => { const t = tabs.find(x => x.id === tab); return t?.icon ? <t.icon className="w-4 h-4" /> : null; })()}
+              {tabs.find(t => t.id === tab)?.label}
+            </span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${mobileTabOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {mobileTabOpen && (
+            <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg shadow-lg z-10 overflow-hidden">
+              {tabs.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => { setTab(t.id); setMobileTabOpen(false); }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
+                    tab === t.id ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }`}>
+                  <t.icon className="w-4 h-4" />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex gap-4 sm:gap-6">
+        {/* 桌面端侧边栏标签 */}
+        <nav className="hidden sm:block w-40 flex-shrink-0 space-y-1">
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)} className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${
               tab === t.id ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
             }`}><t.icon className="w-4 h-4" /> {t.label}</button>
           ))}
         </nav>
+
         <div className="flex-1 min-w-0">
           {tab === 'profile' && <ProfileTab user={user} setUser={setUser} />}
           {tab === 'security' && <SecurityTab />}
@@ -67,7 +103,6 @@ function ProfileTab({ user, setUser }: { user: User | null; setUser: (u: User | 
     e.preventDefault();
     setSaving(true); setMsg(null);
     try {
-      // 先上传头像（如果有新文件）
       let finalAvatarUrl = user?.avatarUrl;
       if (avatarPreview && avatarPreview !== user?.avatarUrl) {
         const fileRes = await fetch(avatarPreview);
@@ -78,7 +113,6 @@ function ProfileTab({ user, setUser }: { user: User | null; setUser: (u: User | 
         if (!uploadRes.success) throw new Error(uploadRes.error?.message || '头像上传失败');
         finalAvatarUrl = uploadRes.data!.avatarUrl;
       }
-      // 再更新资料
       const res = await api.patch<{ user: Partial<User> }>('/users/me', { displayName, username, avatarUrl: finalAvatarUrl });
       if (res.success && res.data) {
         setUser({ ...user!, ...res.data.user });
@@ -89,12 +123,12 @@ function ProfileTab({ user, setUser }: { user: User | null; setUser: (u: User | 
   };
 
   return (
-    <form onSubmit={onSubmit} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4">
+    <form onSubmit={onSubmit} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 space-y-4">
       <h2 className="font-semibold mb-2">个人资料</h2>
       {msg && <div className={`p-3 rounded-lg text-sm ${msg.type === 'ok' ? 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300' : 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'}`}>{msg.text}</div>}
       <div className="flex items-center gap-4">
         <img src={currentAvatar} alt="" className="w-16 h-16 rounded-full" />
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <label className="block text-xs font-medium text-gray-500 mb-1">上传头像（≤100KB，image/*）</label>
           <input type="file" accept="image/*" onChange={handleFileChange} className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
           <p className="text-xs text-gray-500 mt-1">选中后会即时预览，保存资料时一并上传</p>
@@ -128,7 +162,7 @@ function SecurityTab() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4">
+    <form onSubmit={onSubmit} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 space-y-4">
       <h2 className="font-semibold mb-2">修改密码</h2>
       {msg && <div className={`p-3 rounded-lg text-sm ${msg.type === 'ok' ? 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300' : 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'}`}>{msg.text}</div>}
       <div><label className="block text-sm font-medium mb-1.5">当前密码</label><input type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} required className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" /></div>
@@ -155,16 +189,16 @@ function SessionsTab() {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
+    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
       <div className="flex items-center justify-between mb-4"><h2 className="font-semibold">登录设备</h2><button onClick={revokeAll} className="text-sm text-red-600 hover:underline">登出全部</button></div>
       {loading ? <div className="text-center text-gray-500 py-8">加载中…</div> : (
         <div className="space-y-3">
           {sessions.map(s => (
-            <div key={s.id} className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
+            <div key={s.id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium truncate">{s.userAgent?.slice(0, 60) || '未知设备'}</span>
-                  {s.current && <span className="px-1.5 py-0.5 rounded text-xs bg-green-50 dark:bg-green-950/30 text-green-600 dark:text-green-400">当前</span>}
+                  {s.current && <span className="px-1.5 py-0.5 rounded text-xs bg-green-50 dark:bg-green-950/30 text-green-600 dark:text-green-400 whitespace-nowrap">当前</span>}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">IP: {s.ip || '未知'} · 登录于 {new Date(s.createdAt).toLocaleString('zh-CN')}</div>
               </div>
@@ -193,18 +227,18 @@ function OAuthTab() {
   if (loading) return <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 text-center text-gray-500">加载中…</div>;
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
+    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
       <h2 className="font-semibold mb-4">第三方账号绑定</h2>
       <div className="space-y-3">
-        <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
           <Github className="w-5 h-5" />
           <div className="flex-1"><div className="text-sm font-medium">GitHub</div><div className="text-xs text-gray-500">{accounts?.github ? '已绑定' : '未绑定'}</div></div>
-          {accounts?.github ? <button onClick={() => unlink('github')} className="text-sm text-red-600 hover:underline">解绑</button> : <a href={`${apiBase}/auth/github`} className="text-sm text-brand-600 hover:underline">绑定</a>}
+          <div className="flex-shrink-0">{accounts?.github ? <button onClick={() => unlink('github')} className="text-sm text-red-600 hover:underline whitespace-nowrap">解绑</button> : <a href={`${apiBase}/auth/github`} className="text-sm text-brand-600 hover:underline whitespace-nowrap">绑定</a>}</div>
         </div>
-        <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
           <Mail className="w-5 h-5" />
           <div className="flex-1"><div className="text-sm font-medium">Google</div><div className="text-xs text-gray-500">{accounts?.google ? '已绑定' : '未绑定'}</div></div>
-          {accounts?.google ? <button onClick={() => unlink('google')} className="text-sm text-red-600 hover:underline">解绑</button> : <a href={`${apiBase}/auth/google`} className="text-sm text-brand-600 hover:underline">绑定</a>}
+          <div className="flex-shrink-0">{accounts?.google ? <button onClick={() => unlink('google')} className="text-sm text-red-600 hover:underline whitespace-nowrap">解绑</button> : <a href={`${apiBase}/auth/google`} className="text-sm text-brand-600 hover:underline whitespace-nowrap">绑定</a>}</div>
         </div>
       </div>
     </div>
@@ -253,7 +287,7 @@ function ApiKeysTab() {
         </div>
       )}
 
-      <form onSubmit={create} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4">
+      <form onSubmit={create} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 space-y-4">
         <h2 className="font-semibold flex items-center gap-2"><Plus className="w-4 h-4" /> 创建新密钥</h2>
         <div><label className="block text-sm font-medium mb-1.5">名称</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required placeholder="例如：评论系统接入" className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" /></div>
         <div>
@@ -275,21 +309,33 @@ function ApiKeysTab() {
         <button type="submit" disabled={creating || form.permissions.length === 0} className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium disabled:opacity-50">{creating ? '创建中…' : '创建密钥'}</button>
       </form>
 
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
         <h2 className="font-semibold mb-4">现有密钥</h2>
         {loading ? <div className="text-center text-gray-500 py-4">加载中…</div> : keys.length === 0 ? <div className="text-center text-gray-500 py-4">还没有创建任何密钥</div> : (
-          <div className="space-y-2">
-            {keys.map(k => (
-              <div key={k.id} className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
-                <Key className="w-4 h-4 text-gray-400" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium">{k.name}</div>
-                  <div className="text-xs text-gray-500 font-mono">{k.keyPrefix}…</div>
-                  <div className="text-xs text-gray-500 mt-1">权限：{k.permissions.join(', ')}{k.allowedOrigins && <> · 域名：{k.allowedOrigins.join(', ')}</>}</div>
-                </div>
-                <button onClick={() => remove(k.id)} className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            ))}
+          <div className="space-y-2 overflow-x-auto">
+            <table className="w-full min-w-[600px]">
+              <thead>
+                <tr className="border-b border-gray-200 dark:border-gray-800">
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">名称 / 前缀</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 hidden md:table-cell">权限</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 hidden lg:table-cell">域名</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold text-gray-600 dark:text-gray-400">操作</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                {keys.map(k => (
+                  <tr key={k.id}>
+                    <td className="px-3 py-3">
+                      <div className="font-medium text-sm">{k.name}</div>
+                      <div className="text-xs text-gray-500 font-mono">{k.keyPrefix}…</div>
+                    </td>
+                    <td className="px-3 py-3 hidden md:table-cell text-xs text-gray-500">{k.permissions.join(', ')}</td>
+                    <td className="px-3 py-3 hidden lg:table-cell text-xs text-gray-500">{k.allowedOrigins && k.allowedOrigins.length > 0 ? k.allowedOrigins.join(', ') : '—'}</td>
+                    <td className="px-3 py-3 text-right"><button onClick={() => remove(k.id)} className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500"><Trash2 className="w-4 h-4" /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

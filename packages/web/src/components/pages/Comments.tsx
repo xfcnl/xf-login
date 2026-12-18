@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import type { DiscussionSummary, DiscussionComment, DiscussionCommentsResult, GitHubStatus } from '@/types';
-import { Github, MessageSquare, Trash2, Reply, RefreshCw, Search, ExternalLink, AlertTriangle, ShieldCheck, Loader2, Send, X } from 'lucide-react';
+import { Github, MessageSquare, Trash2, Reply, RefreshCw, Search, ExternalLink, AlertTriangle, ShieldCheck, Loader2, Send, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function CommentsPage() {
   const [params] = useSearchParams();
   const [status, setStatus] = useState<GitHubStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
+  const [showList, setShowList] = useState(false);
 
   const loadStatus = useCallback(async () => {
     setStatusLoading(true);
@@ -23,16 +24,16 @@ export function CommentsPage() {
   useEffect(() => { loadStatus(); }, [loadStatus, params.get('github')]);
 
   if (statusLoading) {
-    return <div className="p-12 text-center text-gray-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />检查 GitHub 授权状态…</div>;
+    return <div className="p-8 text-center text-gray-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />检查 GitHub 授权状态…</div>;
   }
 
   if (!status) {
-    return <div className="p-8 max-w-2xl mx-auto"><ErrorBox message="无法获取授权状态，请确认你有管理员权限。" /></div>;
+    return <div className="p-4"><ErrorBox message="无法获取授权状态，请确认你有管理员权限。" /></div>;
   }
 
   if (!status.configured) {
     return (
-      <div className="p-8 max-w-2xl mx-auto">
+      <div className="p-4">
         <ErrorBox message="后端还没配置 GitHub OAuth（GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET），评论管理暂时不可用。" />
       </div>
     );
@@ -40,8 +41,8 @@ export function CommentsPage() {
 
   if (!status.authorized || !status.canManage) {
     return (
-      <div className="p-8 max-w-2xl mx-auto">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 text-center">
+      <div className="p-4">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 text-center">
           <div className="w-14 h-14 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-4">
             <Github className="w-7 h-7" />
           </div>
@@ -87,7 +88,7 @@ export function CommentsPage() {
     );
   }
 
-  return <Manager status={status} />;
+  return <Manager status={status} showList={showList} setShowList={setShowList} />;
 }
 
 function ErrorBox({ message }: { message: string }) {
@@ -98,7 +99,7 @@ function ErrorBox({ message }: { message: string }) {
   );
 }
 
-function Manager({ status }: { status: GitHubStatus }) {
+function Manager({ status, showList, setShowList }: { status: GitHubStatus; showList: boolean; setShowList: (v: boolean) => void }) {
   const [discussions, setDiscussions] = useState<DiscussionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -171,23 +172,44 @@ function Manager({ status }: { status: GitHubStatus }) {
   }, [detail]);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-1">
-        <h1 className="text-2xl font-bold">评论管理</h1>
-        <div className="flex items-center gap-2 text-xs text-gray-500">
+    <div className="p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-bold">评论管理</h1>
+          {/* 移动端切换列表按钮 */}
+          <button
+            onClick={() => setShowList(!showList)}
+            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
+            aria-label={showList ? '隐藏列表' : '显示列表'}
+            aria-expanded={showList}
+          >
+            {showList ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+          </button>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
           <ShieldCheck className="w-3.5 h-3.5 text-green-600" />
           已授权为 <strong className="text-gray-700 dark:text-gray-300">@{status.login}</strong>
           <span className="text-gray-300">|</span>
           <code>{status.repo}</code>
         </div>
       </div>
-      <p className="text-sm text-gray-500 mb-5">评论区由 giscus 提供，数据直接来自 GitHub Discussions，这里的改动会立刻同步到博客。</p>
+      <p className="text-sm text-gray-500 mb-4">评论区由 giscus 提供，数据直接来自 GitHub Discussions，这里的改动会立刻同步到博客。</p>
 
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 items-start">
+      {/* 移动端：列表覆盖层 */}
+      {showList && (
+        <div className="lg:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setShowList(false)} aria-hidden="true" />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4 items-start relative">
         {/* 左侧：Discussion 列表 */}
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+        <aside
+          className={`bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden transition-transform duration-300 ease-in-out z-50 lg:static ${
+            showList ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          }`}
+          style={{ width: '320px', maxWidth: '100vw' }}
+        >
           <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex gap-2">
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -212,7 +234,7 @@ function Manager({ status }: { status: GitHubStatus }) {
             ) : discussions.map(d => (
               <button
                 key={d.id}
-                onClick={() => openDiscussion(d)}
+                onClick={() => { openDiscussion(d); setShowList(false); }}
                 className={`w-full text-left p-3 transition-colors ${selected?.id === d.id ? 'bg-brand-50 dark:bg-brand-950/40' : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}
               >
                 <div className="text-sm font-medium line-clamp-2 mb-1">{d.title}</div>
@@ -225,14 +247,14 @@ function Manager({ status }: { status: GitHubStatus }) {
               </button>
             ))}
           </div>
-        </div>
+        </aside>
 
         {/* 右侧：评论详情 */}
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 min-w-0">
           {!selected ? (
-            <div className="p-16 text-center text-gray-400 text-sm">
+            <div className="p-12 text-center text-gray-400 text-sm">
               <MessageSquare className="w-8 h-8 mx-auto mb-3 opacity-40" />
-              选一条 Discussion 查看评论
+              {showList ? '选一条 Discussion 查看评论' : '点击左侧按钮选择 Discussion'}
             </div>
           ) : (
             <>
@@ -260,7 +282,7 @@ function Manager({ status }: { status: GitHubStatus }) {
                   <div key={top.id} className="space-y-2">
                     <CommentRow c={top} onReply={() => { setReplyTo(top); setReplyText(''); }} onDelete={() => removeComment(top)} />
                     {children.length > 0 && (
-                      <div className="ml-6 pl-3 border-l-2 border-gray-100 dark:border-gray-800 space-y-2">
+                      <div className="ml-4 pl-3 border-l-2 border-gray-100 dark:border-gray-800 space-y-2 sm:ml-6">
                         {children.map(ch => (
                           <CommentRow key={ch.id} c={ch} onReply={() => { setReplyTo(top); setReplyText(`@${ch.author?.login || 'user'} `); }} onDelete={() => removeComment(ch)} />
                         ))}
@@ -272,7 +294,7 @@ function Manager({ status }: { status: GitHubStatus }) {
 
               <div className="p-4 border-t border-gray-200 dark:border-gray-800">
                 {replyTo && (
-                  <div className="flex items-center gap-2 mb-2 text-xs text-gray-500">
+                  <div className="flex items-center gap-2 mb-2 text-xs text-gray-500 flex-wrap">
                     <Reply className="w-3 h-3" />
                     回复 <strong>{replyTo.author?.login || '匿名'}</strong>
                     <button onClick={() => { setReplyTo(null); setReplyText(''); }} className="ml-auto text-gray-400 hover:text-gray-600"><X className="w-3.5 h-3.5" /></button>
@@ -309,13 +331,13 @@ function CommentRow({ c, onReply, onDelete }: { c: DiscussionComment; onReply: (
 
   return (
     <div className="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40">
-      <div className="flex items-center gap-2 mb-1.5">
+      <div className="flex items-center gap-2 mb-1.5 flex-wrap">
         {c.author?.avatarUrl
           ? <img src={c.author.avatarUrl} alt="" className="w-5 h-5 rounded-full" />
           : <div className="w-5 h-5 rounded-full bg-gray-300 dark:bg-gray-700" />}
-        <span className="text-xs font-medium">{c.author?.login || '已删除用户'}</span>
-        <span className="text-xs text-gray-400">{new Date(c.createdAt).toLocaleString('zh-CN')}</span>
-        <div className="ml-auto flex items-center gap-1">
+        <span className="text-xs font-medium truncate">{c.author?.login || '已删除用户'}</span>
+        <span className="text-xs text-gray-400 whitespace-nowrap">{new Date(c.createdAt).toLocaleString('zh-CN')}</span>
+        <div className="ml-auto flex items-center gap-1 flex-shrink-0">
           <button onClick={onReply} className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500" title="回复"><Reply className="w-3.5 h-3.5" /></button>
           <button onClick={onDelete} className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-950/40 text-red-500" title="删除"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
@@ -329,7 +351,6 @@ function stripHtml(s: string): string {
   return s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/** 极简白名单清洗：GitHub 返回的 bodyHTML 已由 GitHub 渲染，这里只去掉明显的脚本/事件属性 */
 function sanitize(html: string): string {
   if (!html) return '';
   return html

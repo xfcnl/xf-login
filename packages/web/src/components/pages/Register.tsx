@@ -33,12 +33,12 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-brand-50 to-gray-50 dark:from-gray-950 dark:to-gray-900">
+    <div className="min-h-screen flex items-center justify-center px-3 py-8 bg-gradient-to-br from-brand-50 to-gray-50 dark:from-gray-950 dark:to-gray-900">
       <div className="w-full max-w-md">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8">
-          <div className="text-center mb-8">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-6 sm:p-8">
+          <div className="text-center mb-6 sm:mb-8">
             <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-brand-600 flex items-center justify-center text-white text-xl font-bold">X</div>
-            <h1 className="text-2xl font-bold">创建账号</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">创建账号</h1>
             <p className="text-sm text-gray-500 mt-2">加入 xf-login，开启博客之旅</p>
           </div>
           {error && <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 text-sm">{error}</div>}
