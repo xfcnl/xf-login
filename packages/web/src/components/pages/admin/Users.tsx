@@ -53,7 +53,7 @@ export function AdminUsersPage() {
         <button onClick={() => { setPage(1); load(); }} className="w-full sm:w-auto px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg text-sm flex items-center justify-center gap-1"><Search className="w-4 h-4" /> 搜索</button>
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 table-responsive">
         {loading ? <div className="p-8 text-center text-gray-500">加载中…</div> : (
           <table className="w-full text-sm min-w-[700px]">
             <thead className="border-b border-gray-200 dark:border-gray-800 text-xs uppercase text-gray-500">

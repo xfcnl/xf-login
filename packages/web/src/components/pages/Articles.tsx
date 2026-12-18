@@ -70,7 +70,7 @@ export function ArticlesPage() {
         </select>
       </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 table-responsive">
         {loading ? <div className="p-12 text-center text-gray-500">加载中…</div> : articles.length === 0 ? <div className="p-12 text-center text-gray-500">没有找到文章</div> : (
           <table className="w-full min-w-[700px]">
             <thead>

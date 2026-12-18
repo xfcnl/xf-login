@@ -314,7 +314,7 @@ function ApiKeysTab() {
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
         <h2 className="font-semibold mb-4">现有密钥</h2>
         {loading ? <div className="text-center text-gray-500 py-4">加载中…</div> : keys.length === 0 ? <div className="text-center text-gray-500 py-4">还没有创建任何密钥</div> : (
-          <div className="space-y-2 overflow-x-auto">
+          <div className="space-y-2 table-responsive">
             <table className="w-full min-w-[600px]">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-800">

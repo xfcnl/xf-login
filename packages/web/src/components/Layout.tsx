@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import {
@@ -21,6 +21,29 @@ export function Layout() {
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // 锁定/解锁 body 滚动
+  useLayoutEffect(() => {
+    if (isMobile && sidebarOpen) {
+      document.body.classList.add('sidebar-open');
+      // 保存滚动位置
+      const scrollY = window.scrollY;
+      document.body.dataset.scrollY = String(scrollY);
+      document.body.style.top = `-${scrollY}px`;
+    } else {
+      document.body.classList.remove('sidebar-open');
+      // 恢复滚动位置
+      const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
+      document.body.style.top = '';
+      window.scrollTo(0, scrollY);
+    }
+    return () => {
+      document.body.classList.remove('sidebar-open');
+      document.body.style.top = '';
+      const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
+      window.scrollTo(0, scrollY);
+    };
+  }, [isMobile, sidebarOpen]);
 
   const navigate = useNavigate();
 
@@ -44,7 +67,7 @@ export function Layout() {
   ] : [];
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950">
       {/* 移动端遮罩层 */}
       {isMobile && sidebarOpen && (
         <div
@@ -57,13 +80,13 @@ export function Layout() {
       {/* 侧边栏 */}
       <aside
         className={`w-60 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-transform duration-300 ease-in-out z-50 $
-          isMobile ? 'fixed inset-y-0 left-0 transform ' + (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : ''
+          isMobile ? 'fixed inset-y-0 left-0 transform ' + (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'flex-shrink-0'
         }`}
         aria-label="侧边栏导航"
       >
         {/* 移动端顶部关闭按钮 */}
         {isMobile && (
-          <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between lg:hidden">
+          <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between lg:hidden safe-top">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold">X</div>
               <div className="font-semibold">xf-login</div>
@@ -80,7 +103,7 @@ export function Layout() {
 
         {/* 桌面端 Logo */}
         {!isMobile && (
-          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex-shrink-0">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold">X</div>
               <div className="font-semibold">xf-login</div>
@@ -133,7 +156,7 @@ export function Layout() {
           )}
         </nav>
 
-        <div className="p-3 border-t border-gray-200 dark:border-gray-800">
+        <div className="p-3 border-t border-gray-200 dark:border-gray-800 flex-shrink-0 safe-bottom">
           <Link to="/settings" onClick={closeSidebar} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
             <img src={user?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.username || 'guest'}`} alt="" className="w-9 h-9 rounded-full" />
             <div className="flex-1 min-w-0">
@@ -150,7 +173,7 @@ export function Layout() {
 
       {/* 移动端顶部导航栏 - 汉堡菜单 */}
       {isMobile && (
-        <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-40 flex items-center px-3">
+        <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-40 flex items-center px-3 safe-top">
           <button
             onClick={() => setSidebarOpen(true)}
             className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
@@ -167,7 +190,7 @@ export function Layout() {
         </header>
       )}
 
-      <main className="flex-1 overflow-y-auto pt-14 lg:pt-0">
+      <main className="flex-1 overflow-y-auto pt-14 lg:pt-0 min-h-0">
         <Outlet />
       </main>
     </div>
