@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import {
   FileText, MessageSquare, Settings, Shield, LogOut,
@@ -22,9 +22,11 @@ export function Layout() {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  const navigate = useNavigate();
+
   const handleLogout = async () => {
     await logout();
-    window.location.href = '/login';
+    navigate('/login', { replace: true });
   };
 
   const closeSidebar = () => setSidebarOpen(false);

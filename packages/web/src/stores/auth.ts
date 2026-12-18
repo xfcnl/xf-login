@@ -58,6 +58,8 @@ export const useAuthStore = create<AuthState>()(
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
+          // 显式清除 persist 持久化的认证状态
+          localStorage.removeItem('xf-login-auth');
         }
         set({ user: null, isAuthenticated: false, isLoading: false });
       },

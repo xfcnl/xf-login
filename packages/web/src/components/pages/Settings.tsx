@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { useAuth } from '@/components/AuthProvider';
 import type { Session, OAuthAccount, ApiKey, User } from '@/types';
 import { Github, Mail, Key, Trash2, Plus, Copy, Check, LogOut, User as UserIcon, Shield, ChevronDown } from 'lucide-react';
 
@@ -143,6 +144,7 @@ function ProfileTab({ user, setUser }: { user: User | null; setUser: (u: User | 
 }
 
 function SecurityTab() {
+  const { logout } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -156,7 +158,7 @@ function SecurityTab() {
     try {
       await api.post('/auth/change-password', { currentPassword, password, confirmPassword });
       setMsg({ type: 'ok', text: '密码修改成功，请重新登录' });
-      setTimeout(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); window.location.href = '/login'; }, 1500);
+      setTimeout(async () => { await logout(); }, 1500);
     } catch (err) { setMsg({ type: 'err', text: err instanceof Error ? err.message : '修改失败' }); }
     finally { setSaving(false); }
   };
@@ -174,6 +176,7 @@ function SecurityTab() {
 }
 
 function SessionsTab() {
+  const { logout } = useAuth();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -184,8 +187,7 @@ function SessionsTab() {
   const revokeAll = async () => {
     if (!confirm('确定登出所有设备吗？')) return;
     await api.post('/users/me/sessions/revoke-all');
-    localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken');
-    window.location.href = '/login';
+    await logout();
   };
 
   return (
