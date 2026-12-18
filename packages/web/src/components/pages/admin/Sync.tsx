@@ -66,7 +66,7 @@ export function AdminSyncPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
       <h1 className="text-xl sm:text-2xl font-bold mb-2">同步管理</h1>
       <p className="text-sm text-gray-500 mb-4 sm:mb-6">在 D1 数据库与 GitHub 仓库 / Discussions 之间同步数据</p>
 

@@ -28,12 +28,12 @@ export function CommentsPage() {
   }
 
   if (!status) {
-    return <div className="p-4"><ErrorBox message="无法获取授权状态，请确认你有管理员权限。" /></div>;
+    return <div className="p-4 max-w-3xl mx-auto"><ErrorBox message="无法获取授权状态，请确认你有管理员权限。" /></div>;
   }
 
   if (!status.configured) {
     return (
-      <div className="p-4">
+      <div className="p-4 max-w-3xl mx-auto">
         <ErrorBox message="后端还没配置 GitHub OAuth（GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET），评论管理暂时不可用。" />
       </div>
     );
@@ -41,7 +41,7 @@ export function CommentsPage() {
 
   if (!status.authorized || !status.canManage) {
     return (
-      <div className="p-4">
+      <div className="p-4 max-w-3xl mx-auto">
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 text-center">
           <div className="w-14 h-14 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-4">
             <Github className="w-7 h-7" />
@@ -172,7 +172,7 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
   }, [detail]);
 
   return (
-    <div className="p-4">
+    <div className="p-4 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold">评论管理</h1>

@@ -105,7 +105,7 @@ export function ArticleEditorPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-5xl mx-auto w-full">
         <div className="space-y-4">
           <input type="text" placeholder="文章标题" value={title} onChange={e => setTitle(e.target.value)} className="w-full text-2xl sm:text-3xl font-bold bg-transparent border-0 focus:outline-none placeholder-gray-400" />
 

@@ -45,7 +45,7 @@ export function AdminUsersPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
       <h1 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">用户管理</h1>
 
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-3 sm:p-4 mb-4 flex flex-col gap-2">

@@ -41,7 +41,7 @@ export function DashboardPage() {
   if (loading) return <div className="p-8 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-brand-500" /></div>;
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <div className="mb-6 sm:mb-8">
         <h1 className="text-xl sm:text-2xl font-bold">欢迎回来，{user?.displayName || user?.username}</h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1 text-sm">这是你的博客仪表盘</p>
