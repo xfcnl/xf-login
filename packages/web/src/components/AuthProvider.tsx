@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth';
+import { useShallow } from 'zustand/react/shallow';
 
 interface AuthContextType {
   user: ReturnType<typeof useAuthStore.getState>['user'];
@@ -16,7 +17,17 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, isLoading, isAuthenticated, login, register, logout, fetchMe } = useAuthStore();
+  const { user, isLoading, isAuthenticated, login, register, logout, fetchMe } = useAuthStore(
+    useShallow((state) => ({
+      user: state.user,
+      isLoading: state.isLoading,
+      isAuthenticated: state.isAuthenticated,
+      login: state.login,
+      register: state.register,
+      logout: state.logout,
+      fetchMe: state.fetchMe,
+    }))
+  );
 
   useEffect(() => {
     // Always validate token on mount, even if persisted state says authenticated

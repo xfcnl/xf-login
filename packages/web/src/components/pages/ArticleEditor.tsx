@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { articleCategories, type Article } from '@/types';
 import { useAuthStore } from '@/stores/auth';
+import { useShallow } from 'zustand/react/shallow';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { Save, Eye, ArrowLeft, Loader2, X, AlertCircle } from 'lucide-react';
@@ -12,7 +13,7 @@ import { Save, Eye, ArrowLeft, Loader2, X, AlertCircle } from 'lucide-react';
 export function ArticleEditorPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { user } = useAuthStore(useShallow((state) => ({ user: state.user })));
   const isEdit = !!id;
 
   const [title, setTitle] = useState('');

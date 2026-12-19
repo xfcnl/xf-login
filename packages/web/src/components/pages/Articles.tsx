@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import type { Article } from '@/types';
 import { useAuthStore } from '@/stores/auth';
+import { useShallow } from 'zustand/react/shallow';
 import { Plus, Search, Trash2, Edit2, Eye, Loader2, Calendar } from 'lucide-react';
 
 const BLOG_URL = import.meta.env.PUBLIC_BLOG_URL || 'https://xfchannel.top';
@@ -23,7 +24,7 @@ function formatDate(timestamp: number | null | undefined): string {
 }
 
 export function ArticlesPage() {
-  const { user } = useAuthStore();
+  const { user } = useAuthStore(useShallow((state) => ({ user: state.user })));
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');

@@ -4,13 +4,16 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 import { useAuth } from '@/components/AuthProvider';
+import { useShallow } from 'zustand/react/shallow';
 import type { Session, OAuthAccount, ApiKey, User } from '@/types';
 import { Github, Mail, Key, Trash2, Plus, Copy, Check, LogOut, User as UserIcon, Shield, ChevronDown } from 'lucide-react';
 
 type Tab = 'profile' | 'security' | 'sessions' | 'oauth' | 'api-keys';
 
 export function SettingsPage() {
-  const { user, setUser } = useAuthStore();
+  const { user, setUser } = useAuthStore(
+    useShallow((state) => ({ user: state.user, setUser: state.setUser }))
+  );
   const [tab, setTab] = useState<Tab>('profile');
   const [mobileTabOpen, setMobileTabOpen] = useState(false);
 

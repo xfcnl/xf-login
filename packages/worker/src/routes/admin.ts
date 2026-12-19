@@ -333,18 +333,26 @@ admin.post('/sync/comments/:articleId', async (c) => {
 
 // ==================== GitHub Discussions 评论管理（使用管理员自己的 GitHub 授权） ====================
 
-/** 取出当前管理员保存的 GitHub OAuth 令牌 */
+/** 取出当前管理员保存的 GitHub OAuth 令牌（优先找有仓库权限的） */
 async function getViewerGitHubToken(c: any): Promise<{ token: string; scope: string; login: string | null } | null> {
   const user = c.get('auth')?.user;
   if (!user) return null;
   const repos = createRepositories(c.env.DB);
   const accounts = await repos.oauthAccounts.findByUserId(user.id);
-  const gh = accounts.find((a: any) => a.provider === 'github' && a.access_token);
-  if (!gh?.access_token) return null;
+  const githubAccounts = accounts.filter((a: any) => a.provider === 'github' && a.access_token);
+  if (!githubAccounts.length) return null;
+
+  // 优先找有仓库写权限的 token (repo 或 public_repo)
+  const wantedScope = c.env.GITHUB_REPO_SCOPE || 'public_repo';
+  const repoAccount = githubAccounts.find((a: any) => {
+    const scopes = (a.scope || '').split(/[,\s]+/).filter(Boolean);
+    return scopes.includes('repo') || scopes.includes(wantedScope);
+  });
+
+  const gh = repoAccount || githubAccounts[0];
   return { token: gh.access_token, scope: gh.scope || '', login: gh.provider_username };
 }
 
-/** 令牌是否具备仓库写权限 */
 function hasRepoScope(scope: string, env: CloudflareBindings): boolean {
   if (!scope) return false;
   const scopes = scope.split(/[,\s]+/).filter(Boolean);
@@ -370,6 +378,37 @@ admin.get('/discussions/status', async (c) => {
       authorizeUrl: `${new URL(c.req.url).origin}/api/auth/github/authorize-repo`,
     },
   });
+});
+
+// 撤销 GitHub 仓库授权（删除带有 repo/public_repo scope 的 OAuth 账号）
+admin.delete('/discussions/auth', async (c) => {
+  const user = c.get('auth')?.user;
+  if (!user) {
+    return c.json<ApiResponse>({ success: false, error: { code: 'UNAUTHORIZED', message: '需要登录' } }, 401);
+  }
+
+  const repos = createRepositories(c.env.DB);
+  const accounts = await repos.oauthAccounts.findByUserId(user.id);
+  const githubAccounts = accounts.filter((a: any) => a.provider === 'github' && a.access_token);
+
+  const wantedScope = c.env.GITHUB_REPO_SCOPE || 'public_repo';
+  const repoAccounts = githubAccounts.filter((a: any) => {
+    const scopes = (a.scope || '').split(/[,\s]+/).filter(Boolean);
+    return scopes.includes('repo') || scopes.includes(wantedScope);
+  });
+
+  if (!repoAccounts.length) {
+    return c.json<ApiResponse>({ success: false, error: { code: 'NOT_FOUND', message: '未找到可撤销的仓库授权' } }, 404);
+  }
+
+  for (const acc of repoAccounts) {
+    await repos.oauthAccounts.delete(acc.id);
+  }
+
+  // 同步清理本地缓存的 GitHub 评论（可选）
+  // await repos.comments.deleteByGithubDiscussionId(...);
+
+  return c.json<ApiResponse>({ success: true, data: { message: `已撤销 ${repoAccounts.length} 个仓库授权` } });
 });
 
 // Discussion 列表
