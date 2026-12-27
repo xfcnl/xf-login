@@ -125,3 +125,10 @@
   .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background-color: theme('colors.gray.400'); border-radius: 3px; }
 }
+
+/* 移动端评论管理侧栏滑入动画 */
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.animate-slide-in-left { animation: slide-in-left 0.25s ease-in-out; }

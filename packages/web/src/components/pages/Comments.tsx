@@ -245,12 +245,14 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4 items-start relative">
         {/* 左侧：Discussion 列表 */}
         <aside
-          className={`bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden transition-transform duration-300 ease-in-out z-50 lg:static ${
-            showList ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          className={`bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 z-50 lg:static lg:rounded-xl lg:border lg:overflow-hidden ${
+            showList
+              ? 'fixed inset-y-0 left-0 flex flex-col overflow-hidden shadow-xl animate-slide-in-left'
+              : 'hidden lg:block'
           }`}
           style={{ width: '320px', maxWidth: '100vw' }}
         >
-          <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex gap-2">
+          <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex gap-2 shrink-0">
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -266,7 +268,7 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
             </button>
           </div>
 
-          <div className="max-h-[70vh] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 lg:max-h-[70vh]">
             {loading ? (
               <div className="p-8 text-center text-gray-500 text-sm"><Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />加载中…</div>
             ) : discussions.length === 0 ? (
