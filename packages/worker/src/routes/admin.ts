@@ -334,23 +334,23 @@ admin.post('/sync/comments/:articleId', async (c) => {
 // ==================== GitHub Discussions 评论管理（使用管理员自己的 GitHub 授权） ====================
 
 /** 取出当前管理员保存的 GitHub OAuth 令牌（优先找有仓库权限的） */
-async function getViewerGitHubToken(c: any): Promise<{ token: string; scope: string; login: string | null } | null> {
+async function getViewerGitHubToken(c: any): Promise<{ token: string; scope: string; login: string | null; accountId: string } | null> {
   const user = c.get('auth')?.user;
   if (!user) return null;
   const repos = createRepositories(c.env.DB);
   const accounts = await repos.oauthAccounts.findByUserId(user.id);
-  const githubAccounts = accounts.filter((a: any) => a.provider === 'github' && a.access_token);
+  const githubAccounts = accounts.filter((a) => a.provider === 'github' && a.access_token);
   if (!githubAccounts.length) return null;
 
   // 优先找有仓库写权限的 token (repo 或 public_repo)
   const wantedScope = c.env.GITHUB_REPO_SCOPE || 'public_repo';
-  const repoAccount = githubAccounts.find((a: any) => {
+  const repoAccount = githubAccounts.find((a) => {
     const scopes = (a.scope || '').split(/[,\s]+/).filter(Boolean);
     return scopes.includes('repo') || scopes.includes(wantedScope);
   });
 
-  const gh = repoAccount || githubAccounts[0];
-  return { token: gh.access_token, scope: gh.scope || '', login: gh.provider_username };
+  const gh = repoAccount ?? githubAccounts[0]!;
+  return { token: gh.access_token as string, scope: gh.scope || '', login: gh.provider_username, accountId: gh.id };
 }
 
 function hasRepoScope(scope: string, env: CloudflareBindings): boolean {
@@ -359,6 +359,28 @@ function hasRepoScope(scope: string, env: CloudflareBindings): boolean {
   if (scopes.includes('repo')) return true;
   const wanted = env.GITHUB_REPO_SCOPE || 'public_repo';
   return scopes.includes(wanted);
+}
+
+/** GitHub 返回 401（Bad credentials）说明数据库里缓存的令牌已失效 */
+function isGithubAuthError(error: unknown): boolean {
+  return !!(error && typeof error === 'object' && 'status' in error && (error as { status?: unknown }).status === 401);
+}
+
+/** 统一处理 Discussion 路由的 GitHub 调用错误 */
+async function handleGithubError(c: any, error: unknown, info: { accountId: string } | null, logLabel: string, fallbackMessage: string) {
+  console.error(`${logLabel}:`, error);
+  if (isGithubAuthError(error)) {
+    if (info?.accountId) {
+      try {
+        const repos = createRepositories(c.env.DB);
+        await repos.oauthAccounts.update(info.accountId, { access_token: null, scope: '' });
+      } catch (e) {
+        console.error('Failed to invalidate GitHub token:', e);
+      }
+    }
+    return c.json({ success: false, error: { code: 'GITHUB_TOKEN_INVALID', message: 'GitHub 授权已失效（Bad credentials），请重新授权 GitHub 账号' } } satisfies ApiResponse, 403);
+  }
+  return c.json({ success: false, error: { code: 'GITHUB_API_ERROR', message: error instanceof Error ? error.message : fallbackMessage } } satisfies ApiResponse, 502);
 }
 
 // 当前管理员 GitHub 授权状态
@@ -431,8 +453,7 @@ admin.get('/discussions', zValidator('query', z.object({
     const result = await github.listDiscussions(params);
     return c.json<ApiResponse>({ success: true, data: result.items, meta: { pagination: { page: 1, pageSize: result.items.length, total: result.total, totalPages: 1 } } });
   } catch (error) {
-    console.error('List discussions error:', error);
-    return c.json<ApiResponse>({ success: false, error: { code: 'GITHUB_API_ERROR', message: error instanceof Error ? error.message : 'GitHub API 调用失败' } }, 502);
+    return handleGithubError(c, error, info, 'List discussions error', 'GitHub API 调用失败');
   }
 });
 
@@ -452,8 +473,7 @@ admin.get('/discussions/:id/comments', async (c) => {
     }
     return c.json<ApiResponse>({ success: true, data: result });
   } catch (error) {
-    console.error('Get discussion comments error:', error);
-    return c.json<ApiResponse>({ success: false, error: { code: 'GITHUB_API_ERROR', message: error instanceof Error ? error.message : 'GitHub API 调用失败' } }, 502);
+    return handleGithubError(c, error, info, 'Get discussion comments error', 'GitHub API 调用失败');
   }
 });
 
@@ -473,8 +493,7 @@ admin.post('/discussions/:id/comment', zValidator('json', z.object({
     const comment = await github.postCommentToDiscussion(id, body);
     return c.json<ApiResponse>({ success: true, data: { comment } });
   } catch (error) {
-    console.error('Post discussion comment error:', error);
-    return c.json<ApiResponse>({ success: false, error: { code: 'GITHUB_API_ERROR', message: error instanceof Error ? error.message : '发表评论失败' } }, 502);
+    return handleGithubError(c, error, info, 'Post discussion comment error', '发表评论失败');
   }
 });
 
@@ -494,8 +513,7 @@ admin.post('/discussions/comments/:commentId/reply', zValidator('json', z.object
     const comment = await github.replyToComment(commentId, body);
     return c.json<ApiResponse>({ success: true, data: { comment } });
   } catch (error) {
-    console.error('Reply comment error:', error);
-    return c.json<ApiResponse>({ success: false, error: { code: 'GITHUB_API_ERROR', message: error instanceof Error ? error.message : '回复失败' } }, 502);
+    return handleGithubError(c, error, info, 'Reply comment error', '回复失败');
   }
 });
 
@@ -518,8 +536,7 @@ admin.delete('/discussions/comments/:commentId', async (c) => {
 
     return c.json<ApiResponse>({ success: true, data: { message: '评论已删除' } });
   } catch (error) {
-    console.error('Delete discussion comment error:', error);
-    return c.json<ApiResponse>({ success: false, error: { code: 'GITHUB_API_ERROR', message: error instanceof Error ? error.message : '删除失败' } }, 502);
+    return handleGithubError(c, error, info, 'Delete discussion comment error', '删除失败');
   }
 });
 

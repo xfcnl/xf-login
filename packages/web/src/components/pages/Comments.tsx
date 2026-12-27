@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import type { DiscussionSummary, DiscussionComment, DiscussionCommentsResult, GitHubStatus } from '@/types';
 import { Github, MessageSquare, Trash2, Reply, RefreshCw, Search, ExternalLink, AlertTriangle, ShieldCheck, Loader2, Send, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -110,6 +110,34 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
   const [replyTo, setReplyTo] = useState<DiscussionComment | null>(null);
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
+  const [tokenInvalid, setTokenInvalid] = useState(false);
+
+  const markTokenInvalid = (e: unknown) => {
+    if (e instanceof ApiError && e.code === 'GITHUB_TOKEN_INVALID') setTokenInvalid(true);
+  };
+
+  if (tokenInvalid) {
+    return (
+      <div className="p-4 max-w-3xl mx-auto">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 text-center">
+          <div className="w-14 h-14 rounded-full bg-yellow-100 dark:bg-yellow-950/40 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-7 h-7 text-yellow-600 dark:text-yellow-400" />
+          </div>
+          <h1 className="text-xl font-bold mb-2">GitHub 授权已失效</h1>
+          <p className="text-sm text-gray-500 mb-5">
+            之前保存的 GitHub 令牌已经无效（可能在 GitHub 上撤销过授权），需要重新授权后才能管理评论。
+          </p>
+          <a
+            href={status.authorizeUrl}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-white text-sm font-medium"
+          >
+            <Github className="w-4 h-4" />
+            重新授权 GitHub
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   const loadDiscussions = useCallback(async () => {
     setLoading(true); setError(null);
@@ -118,7 +146,10 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
       const res = await api.get<DiscussionSummary[]>(`/admin/discussions${q}`);
       if (res.success) setDiscussions(res.data || []);
       else setError(res.error?.message || '加载失败');
-    } catch (e) { setError(e instanceof Error ? e.message : '加载失败'); }
+    } catch (e) {
+      markTokenInvalid(e);
+      setError(e instanceof Error ? e.message : '加载失败');
+    }
     finally { setLoading(false); }
   }, [search]);
 
@@ -130,7 +161,10 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
       const res = await api.get<DiscussionCommentsResult>(`/admin/discussions/${encodeURIComponent(d.id)}/comments`);
       if (res.success) setDetail(res.data || null);
       else setError(res.error?.message || '加载评论失败');
-    } catch (e) { setError(e instanceof Error ? e.message : '加载评论失败'); }
+    } catch (e) {
+      markTokenInvalid(e);
+      setError(e instanceof Error ? e.message : '加载评论失败');
+    }
     finally { setDetailLoading(false); }
   };
 
@@ -150,7 +184,10 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
       }
       setReplyText(''); setReplyTo(null);
       await reloadDetail();
-    } catch (e) { setError(e instanceof Error ? e.message : '发送失败'); }
+    } catch (e) {
+      markTokenInvalid(e);
+      setError(e instanceof Error ? e.message : '发送失败');
+    }
     finally { setSending(false); }
   };
 
@@ -160,7 +197,10 @@ function Manager({ status, showList, setShowList }: { status: GitHubStatus; show
     try {
       await api.delete(`/admin/discussions/comments/${encodeURIComponent(c.id)}`);
       await reloadDetail();
-    } catch (e) { setError(e instanceof Error ? e.message : '删除失败'); }
+    } catch (e) {
+      markTokenInvalid(e);
+      setError(e instanceof Error ? e.message : '删除失败');
+    }
   };
 
   const roots = useMemo(() => {
